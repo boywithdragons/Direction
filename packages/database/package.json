@@ -1,0 +1,9 @@
+{
+  "name": "@direction/database",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {"build":"echo \"Database scaffold\"","typecheck":"echo \"No typecheck yet\"","test":"echo \"No tests yet\""}
+}

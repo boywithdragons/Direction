@@ -1,0 +1,12 @@
+{
+  "name": "@direction/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "build": "echo \"API scaffold only (Phase 1)\"",
+    "typecheck": "echo \"No API typecheck yet\"",
+    "test": "echo \"No API tests yet\""
+  }
+}

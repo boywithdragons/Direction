@@ -1,0 +1,20 @@
+{
+  "name": "direction",
+  "private": true,
+  "version": "0.1.0",
+  "description": "DIRECTION - Personal AI Job Intelligence, Career Automation and Application Management Platform",
+  "packageManager": "pnpm@9.12.3",
+  "scripts": {
+    "dev": "pnpm --filter @direction/web dev",
+    "dev:web": "pnpm --filter @direction/web dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.3.3",
+    "typescript": "^5.6.3"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@direction/shared-types",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "build": "echo \"Types package (source-only)\"",
+    "typecheck": "echo \"Typechecked via consumers\"",
+    "test": "echo \"No tests yet\""
+  }
+}
