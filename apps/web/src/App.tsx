@@ -7,7 +7,6 @@ import { JobWorkspace } from './components/workspace/JobWorkspace';
 import { ContextPanel } from './components/context/ContextPanel';
 import { DashboardPage } from './pages/DashboardPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { sampleJobs } from './features/jobs/sampleJobs';
 import type { JobRecord } from './types';
 import { CommandPalette } from './components/common/CommandPalette';
 import { useLocalApi } from './api/LocalApiProvider';
@@ -134,7 +133,7 @@ export function App() {
               ),
             ),
           )
-        : sampleJobs,
+        : [],
     [isLocalData, localJobs, localApplications, selectedProfileId],
   );
   const selectedJob: JobRecord | undefined = useMemo(

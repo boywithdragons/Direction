@@ -28,7 +28,7 @@ export function WorkspaceHeader() {
           <h1 className="truncate text-sm font-semibold text-text">{active?.label ?? 'Workspace'}</h1>
           <StatusPill tone={api.phase === 'offline' ? 'warning' : api.isPaired ? 'positive' : 'neutral'}>{connectionLabel}</StatusPill>
         </div>
-        <p className="truncate text-[11px] text-muted">{api.isPaired ? 'Local database records · no automated application submission' : 'Premium workspace shell · sample data only · no auto-submission'}</p>
+        <p className="truncate text-[11px] text-muted">{api.isPaired ? 'Connected records · no automated application submission' : 'No data connection · no automated application submission'}</p>
       </div>
 
       <div className="hidden md:flex items-center gap-2 rounded-md border border-border bg-surface px-2 py-1.5 min-w-[280px] max-w-[420px] flex-1">

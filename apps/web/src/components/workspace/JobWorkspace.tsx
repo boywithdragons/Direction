@@ -118,7 +118,7 @@ export function JobWorkspace({
     setNotice(
       isLocalData
         ? 'Downloaded local job details JSON.'
-        : 'Downloaded sample job details JSON.',
+        : 'Downloaded job details JSON.',
     );
     window.setTimeout(() => setNotice(null), 2200);
   };
@@ -160,7 +160,7 @@ export function JobWorkspace({
       }
       return;
     }
-    patchJob(selected.id, { status: 'saved' }, 'Saved locally (sample state).');
+    setNotice('Connect the local API before saving a job.');
   };
 
   const createLocalJob = async (job: JobInput) => {
@@ -172,7 +172,7 @@ export function JobWorkspace({
   const archiveSelectedJob = async () => {
     if (!selected) return;
     if (!isLocalData) {
-      patchJob(selected.id, { status: 'rejected' }, 'Hidden locally (sample state).');
+      setNotice('Connect the local API before archiving a job.');
       return;
     }
     if (!onArchiveJob) {
@@ -193,7 +193,7 @@ export function JobWorkspace({
         <div className="flex flex-wrap items-center gap-2">
           <div className="text-sm font-medium text-text">Job Intelligence Workspace</div>
           <StatusPill tone="neutral">{filtered.length} shown</StatusPill>
-          <StatusPill tone="accent">{isLocalData ? 'Local database' : 'Sample data'}</StatusPill>
+          <StatusPill tone={isLocalData ? 'accent' : 'neutral'}>{isLocalData ? 'Connected records' : 'Not connected'}</StatusPill>
           {notice && <span className="text-xs text-positive">{notice}</span>}
           {dataError && <span className="text-xs text-warning" role="alert">{dataError}</span>}
           {isLocalData && onCreateJob && (

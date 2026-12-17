@@ -1,7 +1,6 @@
 ﻿import { ChevronDown, ChevronRight, Folder, CalendarDays, Layers, CheckCircle2, Clock3 } from 'lucide-react';
 import { navItems } from '../../routes/routes';
 import { useUIStore } from '../../stores/uiStore';
-import { sampleJobs } from '../../features/jobs/sampleJobs';
 import type { JobRecord } from '../../types';
 import { StatusPill } from '../common/StatusPill';
 
@@ -38,7 +37,7 @@ function buildVaultGroups(jobs: JobRecord[]) {
 }
 
 export function VaultSidebar({
-  jobs = sampleJobs,
+  jobs = [],
   isLocalData = false,
 }: {
   jobs?: JobRecord[];
@@ -134,7 +133,7 @@ export function VaultSidebar({
               </div>
             );
           })}
-          {Object.keys(tree).length === 0 && <div className="px-2 py-2 text-xs text-muted">{isLocalData ? 'No submitted applications have been recorded.' : 'No submitted applications in local sample data yet.'}</div>}
+          {Object.keys(tree).length === 0 && <div className="px-2 py-2 text-xs text-muted">No submitted applications have been recorded.</div>}
         </div>
       )}
     </div>
@@ -200,7 +199,7 @@ export function VaultSidebar({
         <div className="mt-4 border-t border-border pt-3">
           <div className="mb-2 flex items-center justify-between px-2">
             <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Application Groups</div>
-            <StatusPill tone="accent">{isLocalData ? 'Local' : 'Sample'}</StatusPill>
+            <StatusPill tone={isLocalData ? 'accent' : 'neutral'}>{isLocalData ? 'Connected' : 'Not connected'}</StatusPill>
           </div>
 
           <div className="space-y-2">
