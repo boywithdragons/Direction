@@ -333,6 +333,10 @@ export async function listJobs(
   search = "",
   archived = false,
 ): Promise<LocalJob[]> {
+  if (search.trim() && !archived) {
+    const query = new URLSearchParams({ q: search.trim() });
+    return (await request(`/v1/jobs/search?${query.toString()}`, jobsResponseSchema)).jobs;
+  }
   const query = new URLSearchParams();
   if (search) query.set("q", search);
   if (archived) query.set("archived", "true");

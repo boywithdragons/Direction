@@ -14,7 +14,7 @@ import type { LocalApplication, LocalJob, Profile, ProfileIndex } from './api/cl
 import { toLocalJobRecord } from './features/jobs/localJobAdapter';
 
 export function App() {
-  const { activeView, selectedJobId, selectJob, setActiveView } = useUIStore();
+  const { activeView, selectedJobId, selectJob, setActiveView, search } = useUIStore();
   const api = useLocalApi();
   const [localJobs, setLocalJobs] = useState<LocalJob[]>([]);
   const [localApplications, setLocalApplications] = useState<LocalApplication[]>([]);
@@ -44,7 +44,7 @@ export function App() {
 
     const loadLocalData = async () => {
       try {
-        const jobs = await api.getJobs();
+        const jobs = await api.getJobs(search);
         let applications: LocalApplication[] = [];
         let loadedProfiles: Array<{ id: string; profile: Profile }> = [];
         if (api.phase === 'unlocked') {
@@ -94,6 +94,7 @@ export function App() {
     api.getProfiles,
     api.getProfile,
     activeView,
+    search,
   ]);
 
   const handleCreateJob = useCallback(async (job: Parameters<typeof api.saveJob>[0]) => {
