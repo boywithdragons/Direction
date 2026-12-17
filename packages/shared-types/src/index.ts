@@ -1,24 +1,5 @@
 export type ID = string;
 
-export type ApplicationStatus =
-  | 'DISCOVERED'
-  | 'MATCHED'
-  | 'SAVED'
-  | 'PREPARING'
-  | 'NEEDS_INFORMATION'
-  | 'READY_FOR_REVIEW'
-  | 'USER_APPROVED'
-  | 'SUBMITTING'
-  | 'SUBMITTED'
-  | 'CONFIRMED'
-  | 'BLOCKED'
-  | 'EXPIRED'
-  | 'FAILED_RETRYABLE'
-  | 'FAILED_PERMANENT'
-  | 'OUTCOME_UNKNOWN'
-  | 'CANCELLED'
-  | 'REJECTED_BY_USER';
-
 export interface JobSourceRef {
   id: ID;
   source: string;
@@ -28,3 +9,17 @@ export interface JobSourceRef {
   postedAt?: string;
   collectedAt: string;
 }
+
+export type {
+  ApplicationStatus,
+  PluginFailure,
+  PluginHealth,
+  PluginKind,
+  PluginManifest,
+  PluginPermission,
+} from "@direction/schemas";
+
+export {
+  applicationStatusSchema,
+  applicationStatuses,
+} from "@direction/schemas";

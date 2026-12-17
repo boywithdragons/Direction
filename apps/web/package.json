@@ -11,12 +11,15 @@
     "test": "echo \"No web tests yet (Phase 1 scaffold)\""
   },
   "dependencies": {
+    "@direction/schemas": "workspace:*",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "zustand": "^5.0.1"
+    "zustand": "^5.0.1",
+    "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@types/node": "^20.17.10",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",

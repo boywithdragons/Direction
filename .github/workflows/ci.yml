@@ -22,6 +22,8 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile=false
       - name: Typecheck
-        run: pnpm --filter @direction/web typecheck
+        run: pnpm typecheck
+      - name: Test
+        run: pnpm test
       - name: Build
         run: pnpm --filter @direction/web build

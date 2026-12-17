@@ -37,12 +37,18 @@ function buildVaultGroups(jobs: JobRecord[]) {
   return { byDate, tree, dates };
 }
 
-export function VaultSidebar() {
+export function VaultSidebar({
+  jobs = sampleJobs,
+  isLocalData = false,
+}: {
+  jobs?: JobRecord[];
+  isLocalData?: boolean;
+}) {
   const { activeView, setActiveView, leftPanelOpen, expandedView, setExpandedView, selectedJobId, selectJob, expandedVaultKeys, toggleVaultKey } = useUIStore();
-  const { byDate, tree } = buildVaultGroups(sampleJobs);
-  const appliedCount = sampleJobs.filter((j) => j.status === 'submitted').length;
-  const notAppliedCount = sampleJobs.filter((j) => j.status !== 'submitted').length;
-  const notApplied = sampleJobs.filter((j) => j.status !== 'submitted');
+  const { byDate, tree } = buildVaultGroups(jobs);
+  const appliedCount = jobs.filter((j) => j.status === 'submitted').length;
+  const notAppliedCount = jobs.filter((j) => j.status !== 'submitted').length;
+  const notApplied = jobs.filter((j) => j.status !== 'submitted');
 
   const isOpen = (key: string) => expandedVaultKeys.includes(key);
 
@@ -128,7 +134,7 @@ export function VaultSidebar() {
               </div>
             );
           })}
-          {Object.keys(tree).length === 0 && <div className="px-2 py-2 text-xs text-muted">No submitted applications in local sample data yet.</div>}
+          {Object.keys(tree).length === 0 && <div className="px-2 py-2 text-xs text-muted">{isLocalData ? 'No submitted applications have been recorded.' : 'No submitted applications in local sample data yet.'}</div>}
         </div>
       )}
     </div>
@@ -194,7 +200,7 @@ export function VaultSidebar() {
         <div className="mt-4 border-t border-border pt-3">
           <div className="mb-2 flex items-center justify-between px-2">
             <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Application Groups</div>
-            <StatusPill tone="accent">Phase 1</StatusPill>
+            <StatusPill tone="accent">{isLocalData ? 'Local' : 'Sample'}</StatusPill>
           </div>
 
           <div className="space-y-2">

@@ -1,24 +1,27 @@
-# Phase 1 Limitations (Truthful)
+# Foundation Limitations
 
-## Implemented
-- Local Vite web app shell with 3-panel responsive layout.
-- Local sample jobs and application-vault grouping scaffold.
-- UI state persistence (panel sizes, selected view/job, filters) in browser localStorage.
-- Truthful implementation status matrix in UI/docs.
+This note records the initial foundation scope; see the root README for the
+current implementation status.
 
-## Not implemented yet (blocked/planned)
-- Real job-source connectors (Greenhouse/Lever/etc.) and dedupe pipeline.
-- Authenticated backend, durable DB, migrations.
-- Resume parsing, evidence-based matching engine, AI providers.
-- Application preparation/submission workflows and approval snapshots.
-- Telegram/Gmail/Google Sheets integrations.
-- Browser extension form assist and local Playwright automation companion.
-- IndexedDB offline domain cache/sync queue.
+## Current gaps
 
-## External constraints
-- Many job platforms restrict scraping/automation; adapters must follow ToS and permissions.
-- Some features require user-provided credentials/OAuth setup and cannot work without configuration.
+- Job listings are entered manually; no source connector or freshness pipeline
+  exists.
+- Profile payloads are encrypted, but jobs and application metadata are
+  plaintext in SQLite.
+- Resume upload/parsing, evidence-based matching, AI providers, and all
+  requested intelligence modules remain unimplemented.
+- No application form automation or submission exists. The API rejects
+  submitted-status transitions.
+- Gmail, Telegram, Sheets, browser extension, and local agent are placeholders.
+- The plugin runtime is in-process, is not a security sandbox, and has no
+  shipped production plugins.
+- No remote sync, automated backups, browser E2E suite, or visual regression
+  suite exists.
 
-## Safety notes
-- No auto-submission or auto-send is implemented.
-- No secrets or private personal data are stored in this repository.
+## Safety constraints
+
+- No application submission or communication sending is performed.
+- Use only user-authorized data for future integrations.
+- Never store secrets or private personal data in fixtures, source control, or
+  public client-side environment variables.

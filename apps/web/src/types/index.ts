@@ -29,15 +29,15 @@ export interface JobRecord {
   title: string;
   company: string;
   location: string;
-  workMode: 'Remote' | 'Hybrid' | 'On-site';
+  workMode: 'Remote' | 'Hybrid' | 'On-site' | 'Not specified';
   employmentType: string;
   salary?: string;
   postedAt?: string; // ISO
   postedLabel: string;
   source: string;
-  sourceUrl: string;
+  sourceUrl?: string;
   verifiedEmployerUrl?: string;
-  matchScore: number;
+  matchScore?: number;
   status: JobStatus;
   appliedDate?: string; // ISO date YYYY-MM-DD (actual submission date when submitted)
   description: string;

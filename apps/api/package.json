@@ -4,9 +4,20 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/index.ts",
-    "build": "echo \"API scaffold only (Phase 1)\"",
-    "typecheck": "echo \"No API typecheck yet\"",
-    "test": "echo \"No API tests yet\""
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "build": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@direction/database": "workspace:*",
+    "@direction/schemas": "workspace:*",
+    "dotenv": "^16.4.7",
+    "tsx": "^4.19.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.10"
   }
 }

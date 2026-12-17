@@ -2,15 +2,14 @@
 
 ## Repository Structure and Responsibilities
 
-This tree lists the repository's tracked files. Generated dependencies and build output are excluded; `apps/web/tsconfig.tsbuildinfo` is currently tracked and is a TypeScript incremental-build artifact.
+This tree reflects the repository files in this checkout. Dependency folders and generated build output are excluded; `apps/web/tsconfig.tsbuildinfo` is a tracked TypeScript incremental-build artifact.
 
 ```text
 .
 |-- .env.example
-|-- .github/
-|   `-- workflows/
-|       |-- ci.yml
-|       `-- deploy-pages.yml
+|-- .github/workflows/
+|   |-- ci.yml
+|   `-- deploy-pages.yml
 |-- .gitignore
 |-- CHANGELOG.md
 |-- CONTRIBUTING.md
@@ -20,8 +19,11 @@ This tree lists the repository's tracked files. Generated dependencies and build
 |-- apps/
 |   |-- api/
 |   |   |-- package.json
-|   |   `-- src/
-|   |       `-- index.ts
+|   |   |-- src/
+|   |   |   |-- index.ts
+|   |   |   `-- server.ts
+|   |   |-- tests/server.test.ts
+|   |   `-- tsconfig.json
 |   |-- browser-extension/
 |   |   `-- src/
 |   |       `-- README.md
@@ -41,6 +43,9 @@ This tree lists the repository's tracked files. Generated dependencies and build
 |           |-- App.tsx
 |           |-- accessibility/
 |           |   `-- focus.ts
+|           |-- api/
+|           |   |-- LocalApiProvider.tsx
+|           |   `-- client.ts
 |           |-- components/
 |           |   |-- common/
 |           |   |   |-- CommandPalette.tsx
@@ -52,9 +57,11 @@ This tree lists the repository's tracked files. Generated dependencies and build
 |           |   |   `-- VaultSidebar.tsx
 |           |   `-- workspace/
 |           |       |-- JobWorkspace.tsx
+|           |       |-- NewJobForm.tsx
 |           |       `-- WorkspaceHeader.tsx
 |           |-- features/
 |           |   |-- jobs/
+|           |   |   |-- localJobAdapter.ts
 |           |   |   `-- sampleJobs.ts
 |           |   `-- status/
 |           |       `-- implementationStatus.ts
@@ -72,13 +79,17 @@ This tree lists the repository's tracked files. Generated dependencies and build
 |           |   `-- uiStore.ts
 |           |-- styles/
 |           |   `-- index.css
-|           `-- types/
-|               `-- index.ts
+|           |-- types/
+|           |   `-- index.ts
+|           `-- vite-env.d.ts
 |-- docs/
 |   |-- adr/
-|   |   `-- 0001-phase1-foundation.md
+|   |   |-- 0001-phase1-foundation.md
+|   |   `-- 0002-local-first-plugin-foundation.md
 |   |-- architecture/
-|   |   `-- overview.md
+|   |   |-- overview.md
+|   |   |-- plugin-runtime.md
+|   |   `-- sqlite-data-foundation.md
 |   |-- deployment/
 |   |   `-- github-pages.md
 |   |-- limitations/
@@ -89,14 +100,31 @@ This tree lists the repository's tracked files. Generated dependencies and build
 |-- packages/
 |   |-- database/
 |   |   |-- package.json
-|   |   `-- src/
-|   |       `-- index.ts
+|   |   |-- tsconfig.json
+|   |   |-- src/
+|   |   |   |-- index.ts
+|   |   |   |-- vault.ts
+|   |   |   `-- migrations/
+|   |   |       |-- 001_core.ts
+|   |   |       `-- 002_vault_key_metadata.ts
+|   |   `-- tests/
+|   |       |-- index.test.ts
+|   |       `-- vault.test.ts
+|   |-- plugin-runtime/
+|   |   |-- package.json
+|   |   |-- tsconfig.json
+|   |   |-- src/
+|   |   |   `-- index.ts
+|   |   `-- tests/
+|   |       `-- index.test.ts
 |   |-- schemas/
 |   |   |-- package.json
+|   |   |-- tsconfig.json
 |   |   `-- src/
 |   |       `-- index.ts
 |   |-- shared-types/
 |   |   |-- package.json
+|   |   |-- tsconfig.json
 |   |   `-- src/
 |   |       `-- index.ts
 |   `-- ui/
@@ -118,22 +146,23 @@ This tree lists the repository's tracked files. Generated dependencies and build
 
 ### Directory responsibilities
 
-| Path                      | Purpose and current contents                                                                                    | Dependencies                                           | Runtime / deployment responsibility                                            |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `apps/web/`               | The implemented user interface: React components, sample job records, UI state, styles, and Vite configuration. | React, TypeScript, Vite, Tailwind CSS, Zustand, Lucide | Runs in a browser; deployable as static files, including through GitHub Pages. |
-| `apps/api/`               | A health-response function and package scripts marked as scaffold; it is not an HTTP server or deployed API.    | Node.js; no declared runtime dependencies              | No deployment target is configured.                                            |
-| `apps/local-agent/`       | A startup message only; no browser control, automation, or local service.                                       | Node.js; no declared runtime dependencies              | No deployment target is configured; the placeholder is not an agent.           |
-| `apps/browser-extension/` | A README describing intended extension responsibilities; there is no extension manifest or executable code.     | None yet                                               | No extension package or browser deployment exists.                             |
-| `packages/shared-types/`  | A small set of initial application status and source-reference TypeScript types.                                | TypeScript                                             | Source-only workspace package; consumed types are not a service.               |
-| `packages/schemas/`       | Version marker for planned runtime validation schemas.                                                          | None; Zod is not installed here                        | Placeholder only.                                                              |
-| `packages/database/`      | Boolean scaffold marker; no database, migrations, or persistence implementation.                                | None; no database driver is installed                  | Placeholder only.                                                              |
-| `packages/ui/`            | Boolean scaffold marker; no shared components are implemented here.                                             | None                                                   | Placeholder only.                                                              |
-| `docs/`                   | Architecture, setup, deployment, limitation, and decision notes for the foundation phase.                       | Markdown                                               | Repository documentation.                                                      |
-| `scripts/setup/`          | Notes that setup scripts do not exist yet.                                                                      | None                                                   | No executable setup automation.                                                |
-| `tests/`                  | Empty unit and integration test directories.                                                                    | No test runner is configured                           | No automated test suites currently exist.                                      |
-| `.github/workflows/`      | CI and GitHub Pages deployment workflow definitions.                                                            | GitHub Actions, pnpm, Node.js                          | CI runs on GitHub Actions; Pages workflow publishes the web build.             |
+| Path                       | Purpose and current contents                                                                                                    | Dependencies                                                     | Runtime / deployment responsibility                                                                    |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `apps/web/`                | React workspace with sample mode and local API-backed jobs, applications, profile/vault settings, and UI preferences.            | React, TypeScript, Vite, Tailwind CSS, Zustand, Zod, Lucide      | Runs in the browser; static build can be hosted on GitHub Pages, but local API features need local API. |
+| `apps/api/`                | Loopback HTTP API for browser pairing, vault operations, encrypted profiles, manual jobs, and limited application tracking.     | Node.js, `better-sqlite3`, Zod, dotenv, workspace packages       | Runs on the user's machine at `127.0.0.1`; no remote deployment is configured.                           |
+| `apps/local-agent/`        | Startup message only; no browser control, automation, or local service.                                                          | Node.js                                                          | Placeholder; not active in the runtime.                                                                  |
+| `apps/browser-extension/`  | README describing intended extension responsibilities; no manifest or executable extension code.                                 | None                                                             | Placeholder; not installable.                                                                            |
+| `packages/shared-types/`   | Shared application lifecycle, job-source, and plugin contract types.                                                            | TypeScript, `@direction/schemas`                                 | Source-only workspace package.                                                                            |
+| `packages/schemas/`        | Zod schemas for plugin contracts and profile, job, and application API inputs.                                                   | Zod                                                              | Runtime validation library used by API and web client.                                                    |
+| `packages/plugin-runtime/` | Versioned in-process plugin host with grants, schema checks, bounded execution, enable/disable, and health.                       | TypeScript, Zod, `@direction/schemas`                            | Library foundation only; no concrete plugins or sandbox.                                                 |
+| `packages/database/`       | SQLite connection, checksummed migrations, and scrypt/AES-GCM vault crypto for profile payloads.                                | `better-sqlite3`, Node.js crypto, `@direction/schemas`           | Used by local API; job and application metadata remains plaintext.                                        |
+| `packages/ui/`             | Placeholder package; no shared components are implemented here.                                                                  | None                                                             | Not used in the active runtime.                                                                           |
+| `docs/`                    | Architecture, setup, deployment, limitation, and decision notes.                                                                 | Markdown                                                          | Repository documentation.                                                                                |
+| `scripts/setup/`           | Notes that setup scripts do not exist yet.                                                                                       | None                                                             | No executable setup automation.                                                                          |
+| `tests/`                   | Reserved for cross-package tests; focused API, database, and plugin-runtime tests live beside their packages.                   | Vitest                                                           | Tests run locally and in CI; no deployed responsibility.                                                 |
+| `.github/workflows/`       | CI and GitHub Pages deployment workflow definitions.                                                                             | GitHub Actions, pnpm, Node.js                                     | CI checks workspace; Pages workflow publishes only the static web build.                                 |
 
-Important root files: `package.json` defines workspace scripts and pins pnpm; `pnpm-workspace.yaml` includes `apps/*` and `packages/*`; `pnpm-lock.yaml` records dependency resolution; `.env.example` contains unused future configuration placeholders; `.gitignore` excludes local secrets and generated data; `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, and `LICENSE` provide project policies and metadata.
+Important root files: `package.json` defines workspace scripts and pins pnpm; `pnpm-workspace.yaml` includes `apps/*` and `packages/*`; `pnpm-lock.yaml` records dependency resolution; `.env.example` documents local API configuration and unused future integration placeholders; `.gitignore` excludes local secrets, databases, and generated data; `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, and `LICENSE` provide project policies and metadata.
 
 <details>
 <summary>Table of contents</summary>
@@ -179,64 +208,75 @@ Important root files: `package.json` defines workspace scripts and pins pnpm; `p
 
 ## 1. Project Overview and Vision
 
-DIRECTION is an early-stage job-search workspace. The current deliverable is a local React interface for exploring sample job records, viewing a sample application vault, and validating a three-panel product layout. The longer-term vision is a privacy-conscious job search tool, but live discovery, resume intelligence, integrations, and automation are not implemented.
+DIRECTION is an early-stage, local-first job-search workspace. It combines a responsive React interface with a loopback-only Node API and local SQLite storage. The current working capabilities are manual job entry and lifecycle tracking, local browser pairing, passphrase-protected encrypted profile payloads, and limited application status management. Job-board discovery, AI intelligence, external integrations, and application automation are not implemented.
 
 ## 2. Problem Statement
 
-Job-search information can be scattered across listings, notes, and application trackers. DIRECTION explores a unified interface for that work. This repository currently demonstrates the interface and state model only; it does not yet solve synchronization or tracking against real job services.
+Job-search information can be scattered across listings, personal preferences, and application trackers. DIRECTION is building toward a unified private workspace. Today, users can store manually entered jobs and associate them with a locally encrypted profile, but there are no live source connectors or cross-device synchronization.
 
 ## 3. Core Application Capabilities
 
-The running web shell currently provides:
+The current local application provides:
 
-- A dashboard with counts calculated from the included sample records.
-- A job-list/detail workspace with text search, status, match-score, work-mode, and date controls.
-- An application-vault sidebar with sample submitted applications grouped by year, month, week-of-month, and date.
-- A context panel displaying the selected sample record's fields and example evidence.
+- A dashboard and responsive three-panel job workspace with bundled sample mode when the local API is unavailable.
+- Manual job creation, search, archive, and restore against the local SQLite database.
+- Browser pairing with a one-time code, a local vault passphrase, and encrypted profile creation.
+- Application records associated with profiles and jobs, with safe user-controlled status transitions; submission is blocked.
+- A context panel that labels locally stored jobs as unanalyzed rather than inventing match scores.
 - Collapsible/resizable desktop panels, a responsive stacked layout, and a keyboard-accessible command palette.
 - Local UI preferences persisted in browser `localStorage`.
 
-The sidebar also shows planned workflow destinations. Apart from Dashboard and Settings, those destinations currently render the same sample job workspace; they are not separate working modules.
+Several sidebar destinations still lead to placeholder/sample views and are not separate working modules.
 
 ## 4. Current Development Status
 
-The repository is a Phase 1 foundation, not a complete job-search automation product. The web application builds and type-checks; there is no test suite. API, extension, local agent, and shared storage/schema/UI packages are scaffolds. The `.env.example` is not evidence that the listed integrations work.
+The repository is a phased foundation, not a complete job-search automation product. A local API and web UI now share local data through SQLite, and the vault encrypts profile payloads with passphrase-derived AES-256-GCM. Database job listings and application relationship/status data are plaintext. The plugin host remains independent of active workflows and has no concrete plugins or process sandbox. AI, job connectors, browser automation, email/Telegram/Sheets, CRM, interviews, skill-roadmap, and analytics modules remain unimplemented.
 
-The original product “Master Prompt” is not present among the tracked repository files, so its historical requirements cannot be independently compared with implementation. The status below is based on the source code and configuration that are present.
+The original product “Master Prompt” is not present among the repository files, so its historical requirements cannot be independently compared with implementation. The status below is based on the source code and configuration that are present.
 
 ## 5. Implemented vs Planned Features
 
-| Area                                                                     | Status                          | What the repository actually implements                                                |
-| ------------------------------------------------------------------------ | ------------------------------- | -------------------------------------------------------------------------------------- |
-| Web workspace                                                            | Implemented                     | React/Vite shell, navigation, responsive panels, job list/detail, sample data.         |
-| Filtering and application vault                                          | Implemented against sample data | UI-only filtering and grouping; no remote or durable job records.                      |
-| UI preferences                                                           | Implemented                     | Zustand persists a subset of UI state in `localStorage`.                               |
-| Dashboard                                                                | Sample-only                     | Counts and implementation status are derived from local fixture data.                  |
-| API, authentication, and database                                        | Scaffold / planned              | A health-shaped object and marker files only; no HTTP API, auth, or database.          |
-| Resume upload, parsing, and AI matching                                  | Planned                         | Sample evidence and match numbers are displayed; no resume input or model computation. |
-| Approval-gated application flow                                          | Planned                         | Apply opens external pages; no form fill, approval record, or submission.              |
-| Telegram, Gmail, and Sheets                                              | Planned                         | Environment-name placeholders only; no integration code.                               |
-| Extension and local agent                                                | Planned                         | Documentation/startup placeholders only; no executable automation.                     |
-| Fraud detection, recruiter CRM, analytics, plugins, and AI cost tracking | Not implemented                 | No corresponding feature modules or services exist.                                    |
+| Area                                    | Status                          | What the repository actually implements                                                                                                                                           |
+| --------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web workspace                           | Implemented                     | React/Vite shell, navigation, responsive panels, job list/detail, sample data.                                                                                                    |
+| Job lifecycle                           | Implemented foundation          | Manually entered jobs persist locally and support search, archive, and restore; no job-board connector.                                                                            |
+| Applications                            | Implemented foundation          | Local records can be linked to a profile and job; only safe discovery/save/cancel/reject transitions are allowed. No application submission.                                       |
+| UI preferences                          | Implemented                     | Zustand persists a subset of UI state in `localStorage`.                                                                                                                          |
+| Dashboard                               | Partial                         | UI dashboard exists; sample counts are fixtures and locally persisted job/application analytics are not implemented.                                                              |
+| API pairing and local vault             | Implemented foundation          | Loopback API, one-time pairing, expiring bearer session, origin/host checks, unlock throttling, and local vault lifecycle.                                                         |
+| Local SQLite data foundation            | Implemented foundation          | WAL for file databases, foreign-key enforcement, ordered checksummed migrations, manual job/application CRUD, and encrypted profile payloads. Other metadata is plaintext.         |
+| Plugin runtime foundation               | Implemented foundation          | Validated versioned manifests/config/input/output, permission grants, bounded in-process execution, disable-on-timeout, and health snapshots; no concrete plugins or sandbox.     |
+| Resume upload, parsing, and AI matching | Planned                         | Sample evidence and match numbers are displayed; no resume input or model computation.                                                                                            |
+| Approval-gated application flow         | Partial / planned               | API blocks submitted-state transitions; there is no approval workflow, form fill, or submission feature.                                                                         |
+| Telegram, Gmail, and Sheets             | Planned                         | Environment-name placeholders only; no integration code.                                                                                                                          |
+| Extension and local agent               | Planned                         | Documentation/startup placeholders only; no executable automation.                                                                                                                |
+| AI Career Copilot                       | Planned                         | No chat, model provider, or evidence-grounded recommendation implementation.                                                                                                      |
+| Ghost-job and fraud signals             | Not implemented                 | No listing freshness, duplicate, or employer-risk analysis.                                                                                                                       |
+| Interview preparation studio            | Planned                         | No question generation, practice sessions, rubrics, or saved practice history.                                                                                                    |
+| Career skill-gap roadmap                | Planned                         | No verified-skill comparison, learning recommendations, or progress tracking.                                                                                                     |
+| Recruiter CRM                           | Not implemented                 | No recruiter records, linked communication history, or follow-up schedule.                                                                                                        |
+| Application and resume analytics        | Not implemented                 | No outcome funnel, resume-version comparison, or historical analytics.                                                                                                           |
+| AI usage/cost and provider reliability  | Not implemented                 | No provider calls, cost/latency telemetry, budgets, or fallback controls.                                                                                                         |
 
 ## 6. Application Architecture
 
-Only the browser UI path is implemented. Dashed connectors below represent future possibilities, not active network calls.
+The web client talks only to the loopback API for private local operations. The
+plugin host is currently separate from the active data flow.
 
 ```mermaid
 flowchart LR
     User --> Web["apps/web<br/>React UI"]
-    Web --> Samples["Static sample job records"]
-    Web --> Store["Zustand UI state"]
-    Store --> BrowserStorage["Browser localStorage<br/>UI preferences only"]
-    Web -. planned .-> API["apps/api scaffold"]
-    API -. planned .-> DB["Database package scaffold"]
-    Web -. planned .-> Extension["Browser extension placeholder"]
-    Web -. planned .-> Agent["Local agent placeholder"]
-    API -. future .-> Integrations["External services / AI providers"]
+    Web -->|local browser pairing + session token| API["apps/api<br/>127.0.0.1 loopback"]
+    API -->|queries and transactions| DB["SQLite database"]
+    API -->|encrypted payload| Vault["Profile data<br/>AES-256-GCM"]
+    Web -->|UI preferences only| Browser["localStorage"]
+    Samples["Bundled sample jobs"] -. fallback/demo mode .-> Web
+    Plugin["packages/plugin-runtime<br/>independent foundation"] -. future adapters .-> API
 ```
 
-The active data flow is user interaction → React components → local sample records and Zustand state → browser storage for selected UI preferences. The app does not currently call the API scaffold.
+The API is bound to the local machine and is not deployed with the static
+frontend. The browser stores its expiring bearer token in `sessionStorage`.
+Profile payloads are encrypted; job, application, and status metadata is not.
 
 ## 7. Technology Stack
 
@@ -247,10 +287,15 @@ The active data flow is user interaction → React components → local sample r
 | UI state                 | Zustand 5 with its persistence middleware            |
 | Icons                    | `lucide-react`                                       |
 | Monorepo/package manager | pnpm workspaces; pnpm 9.12.3 is declared             |
+| API runtime              | Node.js 20+ HTTP server bound to `127.0.0.1`         |
+| Runtime contracts        | Zod 3; shared plugin, profile, job, and app schemas  |
+| Local database           | `better-sqlite3` 12; versioned SQLite migrations     |
+| Profile encryption       | Node crypto: scrypt key derivation, AES-256-GCM      |
+| Tests                    | Vitest 2; API, database/vault, and plugin-runtime tests |
 | Build/type-check         | TypeScript 5 and Vite                                |
 | CI/deployment            | GitHub Actions; GitHub Pages artifact/deploy actions |
 
-No AI SDK, backend framework, database driver, OAuth client, browser automation library, or test framework is installed in the current workspace.
+No AI SDK, backend framework, OAuth client, or browser automation library is installed. Gmail, Telegram, and Google Sheets credentials are placeholders only.
 
 ## 8. UI/UX Design System
 
@@ -260,17 +305,17 @@ On wider screens the app presents resizable left, center, and right panels. Belo
 
 ## 9. Job Discovery and Filtering
 
-There are five hard-coded sample records in `apps/web/src/features/jobs/sampleJobs.ts`. Search and filters run in the browser over those records only: status, minimum displayed match score, work mode, and posted-date selection. Sample URLs use `example.com`; they are not live listings.
+There are five bundled sample records in `apps/web/src/features/jobs/sampleJobs.ts`. When paired, users can manually add job records to SQLite and search by title/company; archiving and restoring are supported. A vault-unlocked profile is required to create an application record. No job-board search, import, refresh, or source verification connector exists. Duplicate manual source URLs/IDs are rejected by database constraints.
 
-The “Apply” control opens the sample employer and/or listing URL in new tabs. It does not submit an application. No job-board connector, scraping, listing import, deduplication, or refresh process exists.
+Sample “Apply” controls open an external URL; they do not submit applications. Real saved jobs can be associated with an encrypted profile to create a local application record.
 
 ## 10. Resume Analysis and AI Matching
 
-Resume parsing, upload, tailoring, and AI inference are not implemented. The workspace shows fixture-based score and evidence fields to exercise the UI; these values are not calculated against a user resume and are not a hiring probability. The sample resume workspace explicitly indicates that upload/parsing and AI tailoring are unavailable.
+Resume upload, parsing, version management, tailoring, and AI inference are not implemented. Sample score/evidence values are fixtures and are not calculated against a user resume or a hiring probability. The database contains future-oriented resume schema, but current API/UI workflows do not create or analyze resume versions.
 
 ## 11. Application Automation and Approval
 
-No application form automation or submission is implemented. Save and Hide alter component-local state for the current page session; they do not persist application records. Apply only opens external tabs. There is no approval snapshot, approval expiration, retry queue, or automatic submission mechanism.
+No form automation, approval workflow, or submission is implemented. The local API persists application records and only permits limited safe status transitions; attempts to set a submitted status are rejected. Sample Apply controls only open external tabs. There is no approval snapshot, retry queue, or automatic sending.
 
 ## 12. AI Career Copilot
 
@@ -286,7 +331,7 @@ Not implemented. A sample record can display contact instructions and recruiter-
 
 ## 15. Application and Resume Analytics
 
-The dashboard displays simple counts derived from the five sample job records. It does not track real applications or provide funnel analytics, resume outcomes, conversion rates, or historical reporting.
+The dashboard displays counts from sample records or currently loaded local jobs. It does not provide persisted funnel analytics, resume outcomes, conversion rates, or historical reporting.
 
 ## 16. AI Usage, Cost and Reliability
 
@@ -294,7 +339,9 @@ No AI requests are made, so there is no token, cost, latency, or model reliabili
 
 ## 17. Plugin Architecture
 
-There is no plugin API, extension registry, or plugin runtime in this repository. The workspace package named `@direction/ui` is a placeholder, not a plugin system.
+`@direction/plugin-runtime` provides an initial versioned plugin host: it validates manifests and plugin-specific configuration/payloads, checks explicit permission grants and API compatibility, bounds invocation time, supports enable/disable, and reports sanitized health counters. Its current tests cover these host behaviors.
+
+This is not a secure sandbox, does not dynamically install plugins, and is not yet integrated with application features. No concrete job-source, AI-provider, notification, or integration plugins are implemented. See [the plugin runtime architecture note](docs/architecture/plugin-runtime.md). The workspace package named `@direction/ui` remains a placeholder and is unrelated to plugins.
 
 ## 18. Telegram and Gmail Integrations
 
@@ -306,11 +353,10 @@ Not implemented. There is no Sheets API client, OAuth flow, synchronization job,
 
 ## 20. Data Storage and Privacy
 
-- Job records and status examples are bundled static sample data.
-- Zustand persists selected view/job, panel visibility and widths, vault grouping, and expanded vault keys under the browser storage key `direction-ui-state-v1`.
-- Search and filter values are not included in that persisted subset. Save/Hide overrides and the Settings form are in-memory demo state.
-- No application backend, account, domain database, resume storage, or cloud sync exists.
-- There is no service worker or offline cache. The browser UI can use its bundled sample data once its static assets are available, but offline installation/support is not provided.
+- A local SQLite database stores manual jobs, applications, and profile metadata. Profile payloads are encrypted with an AES-256-GCM key derived from the user passphrase via scrypt.
+- Job descriptions, source URLs, application links, statuses, and timestamps remain plaintext; this is not whole-database encryption.
+- UI preferences are persisted in browser `localStorage`; the local API bearer token is held in `sessionStorage`.
+- There is no account service, cloud sync, remote backup, or service-worker offline cache. Sample mode is available in the browser, but local CRUD requires the API.
 
 ## 21. Local Installation and Setup
 
@@ -322,47 +368,66 @@ corepack prepare pnpm@9.12.3 --activate
 pnpm install
 ```
 
-No `.env` file, credentials, or external service is required to run the current web UI. The repository has no install-time database or service setup.
+No third-party credentials are required for current local features. Copy
+`.env.example` to `.env` only if you want to override the local defaults; never
+commit `.env`.
 
 ## 22. Environment Variables
 
-The web app needs no environment variables for local use. `.env.example` lists future values, but source inspection found no consumers for these variables. Do not treat them as implemented configuration.
+The API and Vite load optional values from the repository-root `.env`.
 
-| Variable(s) in `.env.example`                                               | Current status                                                                                                                                     |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_APP_NAME`, `VITE_API_BASE_URL`, `VITE_MODE`                           | Not read by the current UI.                                                                                                                        |
-| `DIRECTION_MODE`, `DIRECTION_SESSION_SECRET`, `DIRECTION_DB_PATH`           | Not read; API and database are scaffolds.                                                                                                          |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`           | Not read; OAuth, Gmail, and Sheets are not implemented.                                                                                            |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET` | Not read; Telegram integration is not implemented.                                                                                                 |
-| `OLLAMA_BASE_URL`, `OPENAI_API_KEY`                                         | Not read; no AI provider is wired in.                                                                                                              |
-| `VITE_BASE`                                                                 | Used by `apps/web/vite.config.ts` to set the Vite asset base path. The Pages workflow sets it to `/Direction/`; local development defaults to `/`. |
+| Variable(s) | Current status |
+| --- | --- |
+| `DIRECTION_API_PORT` | Optional local API port; default `4317`. |
+| `DIRECTION_DB_PATH` | Optional SQLite path; default is the user's application-data directory. `:memory:` is supported for tests/development. |
+| `DIRECTION_ALLOWED_ORIGINS` | Optional comma-separated exact `http(s)` localhost origins; default allows Vite at port `5173` on `localhost` and `127.0.0.1`. |
+| `VITE_API_BASE_URL` | Optional loopback API origin; default `http://127.0.0.1:4317`. The web client rejects non-loopback URLs. |
+| `VITE_BASE` | Vite asset base path; Pages deployment sets `/Direction/`. |
+| `VITE_APP_NAME`, `VITE_MODE` | Template placeholders; not required by the active app. |
+| Google, Telegram, Ollama, and OpenAI variables | Future integration placeholders only; no current feature consumes these values. |
 
 Never put secrets in `VITE_*` variables: Vite client variables can be embedded in public browser assets. There is no backend secret store in this project.
 
 ## 23. Running the Application
 
-Start the web development server at the repository root:
+Start the local API in a terminal:
+
+```bash
+pnpm dev:api
+```
+
+The API binds to `127.0.0.1:4317` and prints a one-time pairing code. In a
+second terminal run:
 
 ```bash
 pnpm dev:web
 ```
 
-The root `pnpm dev` script is an alias for the web app. Open the Vite URL printed in the terminal (configured port: `5173`; Vite may choose another if it is occupied). To build and serve a local production preview:
+Open the Vite URL (normally `http://127.0.0.1:5173`), go to **Settings**, and
+pair using that code. On first setup, create a vault passphrase of at least 12
+characters. Keep the API process running while using local features. The root
+`pnpm dev` script starts only the web app.
+
+To build and serve a local production preview:
 
 ```bash
 pnpm --filter @direction/web build
 pnpm --filter @direction/web preview
 ```
 
-The API and local-agent `dev` scripts are scaffolds, not production services. The API source exports a health-shaped object; it does not listen for HTTP requests.
+The API can also be started with `pnpm --filter @direction/api start`.
 
 ## 24. GitHub Pages or Alternative Hosting Deployment
 
 The repository includes `.github/workflows/deploy-pages.yml`. It builds only `@direction/web` on pushes to `main` or a manual workflow dispatch, sets `VITE_BASE=/Direction/`, uploads `apps/web/dist`, and deploys that static artifact with GitHub Pages. Enable **Settings → Pages → Build and deployment → Source → GitHub Actions** in the repository to use it. The expected project-site path is `/Direction/`.
 
-GitHub Pages serves static frontend files. It cannot run the API, a database, persistent workers, a local agent, or integration credentials. No backend or alternative-host deployment configuration is included. Other static hosts may need a different Vite base path; no alternative deployment workflow is verified here.
+GitHub Pages serves static frontend files. It cannot run the API, access the
+user's local SQLite database, run persistent workers, or provide a local agent.
+The deployed static site does not provide the local CRUD/vault features. No
+remote backend or alternative-host deployment configuration is included.
+Other static hosts may need a different Vite base path.
 
-The CI workflow at `.github/workflows/ci.yml` checks the web app's typecheck and build. Both workflows use Node 20 and pnpm 9.12.3. Their badges above identify the checked-in workflow files; live status depends on GitHub Actions and repository Pages settings.
+The CI workflow at `.github/workflows/ci.yml` checks workspace typechecking, tests, and the web build. Both workflows use Node 20 and pnpm 9.12.3. Their badges above identify the checked-in workflow files; live status depends on GitHub Actions and repository Pages settings.
 
 ## 25. Browser Extension and Local Agent
 
@@ -370,35 +435,58 @@ Both are placeholders. `apps/browser-extension/src/README.md` describes intended
 
 ## 26. Testing and Validation
 
-There are no unit or integration test cases, and no test runner is configured. The `tests/unit` and `tests/integration` directories contain only `.gitkeep`. The web package's `test` script prints “No web tests yet”; other workspace test scripts are also placeholder messages. A successful `pnpm test` is therefore not evidence of behavioral test coverage.
+Focused tests cover plugin-runtime contracts, SQLite migrations/vault
+encryption, and API pairing, origin/host checks, vault operations, jobs,
+applications, and request validation. The root `tests/unit` and
+`tests/integration` directories remain placeholders. There are no browser
+end-to-end, visual-regression, accessibility, or performance suites.
 
-The CI workflow currently runs:
+Run the plugin tests and full workspace type-check with:
 
 ```bash
-pnpm --filter @direction/web typecheck
+pnpm test
+pnpm typecheck
+```
+
+The web production build remains:
+
+```bash
 pnpm --filter @direction/web build
 ```
 
-Run those same checks locally to validate the implemented web app. There is no configured lint task in the workspace packages.
+CI now runs the workspace type-check, tests, and web build. There is still no configured lint task in the workspace packages.
 
 ## 27. Reliability and Error Recovery
 
-No background jobs, queues, network integrations, or retry policies exist. Browser `localStorage` is the only persistent state mechanism and is limited to UI preferences; clearing or disabling browser storage resets those preferences. Job edits are transient. There are no health monitoring, backups, sync conflict resolution, or recovery guarantees.
+The API exposes a local health endpoint and explicit errors; pairing and vault
+unlock attempts are rate-limited. SQLite transactions protect multi-record
+writes. There are no background jobs, remote sync, automatic retry queues,
+backups, or crash-recovery guarantees. Database file recovery and backup are
+the user's responsibility.
 
 ## 28. Security Architecture
 
-The current security boundary is intentionally small: a static browser app with sample data, no account system, no secrets requirement, and no server-side operations. Browser storage is not encrypted or suitable for secrets. Avoid adding personal resumes, application records, or real credentials to fixtures or commits.
-
-Future security controls described in `SECURITY.md` are plans, not active protections. Before adding integrations, the project needs a real backend boundary, credential handling, authorization, privacy review, and explicit review/approval controls. Follow the [security policy](SECURITY.md) for reporting issues.
+The API listens only on `127.0.0.1`, requires an approved local browser origin,
+checks the Host header, uses one-time pairing, and issues expiring bearer
+sessions. The web client permits only HTTP localhost API origins and keeps the
+token in browser `sessionStorage`. Vault profile payloads use AES-256-GCM with
+a scrypt-derived key; the passphrase is not stored, and the in-memory key is
+cleared on lock/shutdown. **Jobs, job descriptions/source URLs, and application
+metadata are plaintext in SQLite.** This is not whole-database encryption.
+There is no passphrase recovery mechanism. OS file permissions and user-account
+security remain important. Never commit `.env`, personal data, or database
+files. See [SECURITY.md](SECURITY.md) for reporting issues.
 
 ## 29. Known Limitations
 
-- All job data and displayed compatibility evidence are static sample values.
+- Sample mode remains fixture-based; user-entered local records are not AI-analyzed.
 - Most navigation entries are placeholders that lead to the sample workspace.
-- Settings, Save, and Hide do not persist user or job data.
-- There is no real API, authentication, database, integration, AI feature, automation, or extension.
-- Test directories are empty; automated tests, linting, and visual checks are not configured.
-- The `.env.example` contains future placeholders that are not consumed by current code.
+- Only profile payloads are encrypted; job/application metadata is plaintext.
+- No source connectors, resume parsing, AI features, integrations, CRM, interview preparation, skill roadmap, analytics, or application submission are available.
+- The extension and local-agent remain placeholders.
+- The plugin host is in-process and has no hard isolation; no concrete plugins are included.
+- Browser E2E, visual, accessibility, load, and backup/recovery tests are not configured.
+- The `.env.example` contains both active local configuration and unused integration placeholders.
 - The TypeScript incremental build artifact `apps/web/tsconfig.tsbuildinfo` is tracked.
 - No original product Master Prompt is checked in, so it cannot be compared against implementation from this checkout.
 
@@ -410,25 +498,25 @@ See [Phase 1 limitations](docs/limitations/phase1-limitations.md) for the record
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `pnpm` command is unavailable                | Enable Corepack and activate the declared version: `corepack enable` then `corepack prepare pnpm@9.12.3 --activate`. |
 | Dependency installation fails                | Confirm Node.js 20 and pnpm 9.12.3, then retry `pnpm install` from the repository root.                              |
-| Port `5173` is occupied                      | Use the alternate URL printed by Vite, or stop the other process using the port.                                     |
+| Port `5173` or `4317` is occupied            | Stop the conflicting process or change `DIRECTION_API_PORT`; Vite binds to the configured local host.               |
 | GitHub Pages assets return 404               | Confirm Pages uses GitHub Actions and the build uses `VITE_BASE=/Direction/` for the project site.                   |
-| An integration or AI provider does not start | It is not implemented; setting its placeholder environment variables does not enable it.                             |
-| UI settings appear to reset                  | Only a subset of UI preferences persists in browser storage; Settings form values and job edits are transient.       |
+| Settings says the local API is unavailable   | Start `pnpm dev:api`, verify port `4317`, then use **Retry connection**.                                              |
+| Pairing code is rejected or expired          | Restart the API to print a new one-time code; it expires after 10 minutes and is rate-limited.                        |
+| Vault passphrase is forgotten                | There is no recovery path for encrypted profile data.                                                                |
+| AI/integrations are unavailable              | They are not implemented; placeholder environment variables do not enable them.                                      |
+| Local API features do not work on Pages      | GitHub Pages hosts only static assets; run the API locally for local data features.                                   |
 
 ## 31. Product Roadmap
 
 These are roadmap directions recorded in the architecture notes, not commitments or completed work. Each item requires implementation and validation before it can be described as available.
 
-| Phase direction             | Intended scope                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------- |
-| 1 — Foundation              | Web shell, sample data, local UI state, docs, and basic CI; current repository phase. |
-| 2 — Discovery foundation    | Job source connectors, normalized records, deduplication, and durable storage.        |
-| 3 — Resume intelligence     | Resume parsing and evidence-based matching with validation.                           |
-| 4 — Application preparation | Profile/answer data and review-oriented application preparation.                      |
-| 5 — Workflow integrations   | Follow-up workflow and optional Telegram/Sheets integrations.                         |
-| 6 — Gmail                   | Optional, consent-based email integration.                                            |
-| 7 — Safe orchestration      | User-controlled automation and approval boundaries.                                   |
-| 8 — Hardening               | Security, performance, accessibility, and deployment validation.                      |
+| Workstream | Intended scope |
+| --- | --- |
+| Foundation | Local contracts, plugin-host foundation, SQLite migrations, encrypted profile payloads, loopback API, and local UI flows. |
+| Job intelligence | Source adapters, freshness/deduplication, evidence-based risk signals, and career recommendations. |
+| Resume and preparation | Resume ingestion, verified facts, transparent matching, interview practice, and skill-gap planning. |
+| Workflow management | Recruiter CRM, follow-ups, approval-gated communications, and outcome analytics. |
+| Integrations and reliability | Optional Telegram/Gmail/Sheets, AI provider cost/reliability controls, and recovery/security hardening. |
 
 ## 32. Contributing
 
