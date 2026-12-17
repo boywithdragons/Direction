@@ -27,6 +27,7 @@ import {
 import type { z } from "zod";
 import { searchConfiguredSources } from "./jobSources";
 import { appendJobsToGoogleSheets } from "./sheets";
+import { googleConfiguration } from "./googleAuth";
 
 const BODY_LIMIT_BYTES = 1_048_576;
 const PAIR_CODE_TTL_MS = 10 * 60 * 1000;
@@ -346,6 +347,19 @@ export function createApiServer(options: ApiServerOptions): ApiServerHandle {
           service: "direction-api",
           mode: "local",
           timestamp: new Date(now()).toISOString(),
+        });
+        return;
+      }
+      if (method === "GET" && path === "/health/integrations") {
+        sendJson(response, 200, {
+          ok: true,
+          jobSources: {
+            greenhouse: Boolean(process.env.DIRECTION_GREENHOUSE_BOARDS),
+            lever: Boolean(process.env.DIRECTION_LEVER_COMPANIES),
+          },
+          googleSheets: googleConfiguration(),
+          telegram: { configured: Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_ALLOWED_CHAT_ID) },
+          openai: { configured: Boolean(process.env.OPENAI_API_KEY) },
         });
         return;
       }
