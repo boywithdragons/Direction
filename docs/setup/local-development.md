@@ -11,9 +11,10 @@ corepack prepare pnpm@9.12.3 --activate
 pnpm install
 ```
 
-Copy `.env.example` to `.env` at the repository root if you need to change
-local API settings. The defaults work without external credentials. Keep `.env`
-local; do not put real secrets in `VITE_*` variables.
+Copy `.env.example` to `.env` at the repository root. The defaults start the
+local API without external credentials; live Greenhouse/Lever search and Sheets
+sync require the settings documented in `configuration-and-secrets.md`. Keep
+`.env` local; do not put real secrets in `VITE_*` variables.
 
 ## Run the applications
 
@@ -22,7 +23,7 @@ Start the API in one terminal:
 pnpm dev:api
 ```
 
-The API binds to `127.0.0.1:4317`, opens the local SQLite database, and prints
+The API binds to `127.0.0.1:4317`, opens its required local SQLite cache, and prints
 a one-time browser pairing code. In another terminal, start the web app:
 
 ```bash
@@ -34,8 +35,8 @@ enter the pairing code. On first connection, create the local vault with a
 passphrase of at least 12 characters. There is no passphrase recovery path.
 
 The API can also be started with `pnpm --filter @direction/api start`. The
-database defaults to the current user's application-data directory; see
-`.env.example` for optional port, database-path, and allowed-origin overrides.
+SQLite cache defaults to the current user's application-data directory; see
+`.env.example` for API, job-source, and Sheets settings.
 
 ## Checks
 
