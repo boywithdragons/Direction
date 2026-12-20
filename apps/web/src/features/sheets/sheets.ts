@@ -5,6 +5,7 @@ import { addResponse, createJob } from '../jobs/store';
 
 const READ_SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly openid email';
 const WRITE_SCOPE = 'https://www.googleapis.com/auth/spreadsheets openid email';
+let session: { accessToken: string; scope: 'readonly' | 'readwrite'; expires: number; email?: string } | undefined;
 
 function getClientId() { return (import.meta as any).env.VITE_GOOGLE_CLIENT_ID as string | undefined; }
 
@@ -25,12 +26,19 @@ export async function loadGis(): Promise<void> {
 export async function requestAccessToken(prompt: '' | 'consent' = '', mode: 'readonly' | 'readwrite' = 'readwrite'): Promise<{ accessToken: string; email?: string; scope: 'readonly' | 'readwrite' }> {
   const clientId = getClientId();
   if (!clientId) throw new Error('Missing VITE_GOOGLE_CLIENT_ID. Add it to a local .env (never commit secrets).');
+  if (!prompt && session && session.expires > Date.now() && (mode === 'readonly' || session.scope === mode)) return session;
   await loadGis();
   const token: string = await new Promise((resolve, reject) => {
     const client = (window as any).google.accounts.oauth2.initTokenClient({
       client_id: clientId,
       scope: mode === 'readonly' ? READ_SCOPE : WRITE_SCOPE,
-      callback: (resp: any) => resp?.access_token ? resolve(resp.access_token) : reject(new Error(resp?.error_description || resp?.error || 'Google authorization failed.')),
+      error_callback: () => reject(new Error('Google sign-in was closed or blocked. Reconnect the spreadsheet and try again.')),
+      callback: (resp: any) => {
+        if (!resp?.access_token) return reject(new Error(resp?.error_description || 'Google authorization failed.'));
+        if (mode === 'readwrite' && !String(resp.scope).split(' ').includes(WRITE_SCOPE.split(' ')[0])) return reject(new Error('Google Sheets write permission is required to save jobs.'));
+        session = { accessToken: resp.access_token, scope: mode, expires: Date.now() + (Number(resp.expires_in) - 60) * 1000 };
+        resolve(resp.access_token);
+      },
     });
     client.requestAccessToken({ prompt });
   });
@@ -39,6 +47,7 @@ export async function requestAccessToken(prompt: '' | 'consent' = '', mode: 'rea
     const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${token}` } });
     if (r.ok) { const j = await r.json(); email = j.email; }
   } catch { /* ignore */ }
+  if (session?.accessToken === token) session.email = email;
   return { accessToken: token, email, scope: mode };
 }
 
@@ -187,4 +196,25 @@ export async function pullJobsFromSheet(token: string, connection: SpreadsheetCo
 }
 
 export { suggestMapping };
+
+export async function saveSheetJob(connection: SpreadsheetConnection, job: JobRecord) {
+  const id = connection.spreadsheetId;
+  if (!id || !connection.connected || !connection.mappingConfirmed) throw new Error('Connect your tracker and confirm its columns before saving.');
+  const { accessToken } = await requestAccessToken('', 'readwrite');
+  const api = sheetsApi(accessToken);
+  const meta = await inspectSpreadsheet(accessToken, id);
+  const sheet = "'" + meta.targetSheet!.replace(/'/g, "''") + "'";
+  const { headers } = await ensureHeaders(accessToken, id, sheet, meta.headers);
+  const mapping = { ...suggestMapping(headers), ...connection.mapping };
+  const key = headers.indexOf(mapping.id);
+  if (key < 0) throw new Error('Map Job ID before saving.');
+  const index = meta.rows.findIndex(row => row[key] === job.id);
+  const row = jobToRow(job, headers, mapping);
+  if (index < 0) {
+    await api.post(encodeURIComponent(id) + '/values/' + encodeURIComponent(sheet + '!A1') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', { values: [row] });
+  } else {
+    const data = headers.flatMap((header, i) => Object.values(mapping).includes(header) ? [{ range: sheet + '!' + colLetter(i + 1) + (index + 2), values: [[row[i]]] }] : []);
+    await api.post(encodeURIComponent(id) + '/values:batchUpdate', { valueInputOption: 'RAW', data });
+  }
+}
 

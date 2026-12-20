@@ -100,7 +100,7 @@ export function SpreadsheetPage({ jobs, connection, updateConnection, mergeImpor
     if (!hasGoogleConfig()) { setError('Missing VITE_GOOGLE_CLIENT_ID. Add it to local .env. DIRECTION still works locally and can export CSV/JSON.'); await updateConnection({ connected: false, spreadsheetId, spreadsheetUrl: input, syncStatus: 'requires_auth', message: 'Missing Google client configuration.' }); return; }
     setBusy('Connecting...');
     try {
-      const auth = await requestAccessToken('consent', 'readonly');
+      const auth = await requestAccessToken('consent', 'readwrite');
       await setStatus('syncing', 'Inspecting spreadsheet...');
       const meta = await inspectSpreadsheet(auth.accessToken, spreadsheetId);
       const headers = meta.headers.length ? meta.headers : DEFAULT_HEADERS;
@@ -148,7 +148,7 @@ export function SpreadsheetPage({ jobs, connection, updateConnection, mergeImpor
     setBusy('Syncing to Google Sheets...');
     try {
       await setStatus('saving', 'Saving to spreadsheet...');
-      const auth = await requestAccessToken('consent', 'readwrite');
+      const auth = await requestAccessToken('', 'readwrite');
       const result = await pushJobsToSheet(auth.accessToken, { ...connection, mapping }, jobs);
       await updateConnection({ connected: true, title: result.title, accountEmail: auth.email ?? connection.accountEmail, mapping: result.mapping, permissionsScope: 'readwrite', lastSyncAt: new Date().toISOString(), syncStatus: 'saved', message: `Confirmed: wrote ${jobs.length} record(s) to ${result.sheetName}.` });
     } catch (e: unknown) {

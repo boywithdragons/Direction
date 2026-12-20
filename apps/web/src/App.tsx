@@ -10,7 +10,8 @@ import { SpreadsheetPage } from './pages/SpreadsheetPage';
 import { ContextPanel } from './components/context/ContextPanel';
 import type { JobRecord } from './types';
 import { CommandPalette } from './components/common/CommandPalette';
-import { loadJobsAsync, saveJobsAsync, loadConnectionAsync, saveConnectionAsync } from './features/storage/db';
+import { loadConnectionAsync, saveConnectionAsync } from './features/storage/db';
+import { pullJobsFromSheet, requestAccessToken, saveSheetJob } from './features/sheets/sheets';
 import { recalc, markApplied, addResponse, addStatus, mergeJobs, emptyConnection } from './features/jobs/store';
 import { nowIso } from './features/jobs/utils';
 import { validateBackup } from './features/jobs/backup';
@@ -24,10 +25,15 @@ export function App() {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const [j, c] = await Promise.all([loadJobsAsync(), loadConnectionAsync()]);
-    setJobs(j);
+    const c = await loadConnectionAsync();
     setConnection(c);
     setLoading(false);
+    if (c.connected && c.mappingConfirmed) {
+      try {
+        const auth = await requestAccessToken('', 'readwrite');
+        setJobs((await pullJobsFromSheet(auth.accessToken, c)).jobs);
+      } catch { setNotice('Reconnect your spreadsheet to load saved jobs.'); }
+    }
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
@@ -38,12 +44,17 @@ export function App() {
   }, [refresh]);
 
   const persistJobs = useCallback(async (next: JobRecord[] | ((prev: JobRecord[]) => JobRecord[])) => {
-    setJobs((prev) => {
-      const resolved = typeof next === 'function' ? next(prev) : next;
-      void saveJobsAsync(resolved);
-      return resolved;
-    });
-  }, []);
+    const resolved = typeof next === 'function' ? next(jobs) : next;
+    try {
+      for (const job of resolved) {
+        if (!jobs.includes(job)) await saveSheetJob(connection, job);
+      }
+      setJobs(resolved);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Google Sheets save failed.');
+      throw error;
+    }
+  }, [connection, jobs]);
 
   const persistConnection = useCallback(async (patch: Partial<typeof connection>) => {
     setConnection((prev) => { const next = { ...prev, ...patch }; void saveConnectionAsync(next); return next; });
@@ -132,7 +143,7 @@ export function App() {
       case 'settings':
         return <SettingsPage jobs={jobs} replaceJobs={persistJobs} mergeImportedJobs={mergeImportedJobs} connection={connection} />;
       case 'spreadsheet':
-        return <SpreadsheetPage jobs={jobs} connection={connection} updateConnection={persistConnection} mergeImportedJobs={mergeImportedJobs} />;
+        return <SpreadsheetPage jobs={jobs} connection={connection} updateConnection={persistConnection} mergeImportedJobs={async incoming => setJobs(incoming)} />;
       case 'add-job':
         return dashboard;
       case 'all-jobs':
