@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { PanelResizeHandle } from '../components/common/PanelResizeHandle';
 import { useUIStore } from '../stores/uiStore';
 

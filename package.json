@@ -2,7 +2,7 @@
   "name": "direction",
   "private": true,
   "version": "0.1.0",
-  "description": "DIRECTION - Personal AI Job Intelligence, Career Automation and Application Management Platform",
+  "description": "DIRECTION - Personal job application tracker with Google Sheets sync",
   "packageManager": "pnpm@9.12.3",
   "scripts": {
     "dev": "pnpm --filter @direction/web dev",
@@ -20,3 +20,4 @@
     "vitest": "^2.1.9"
   }
 }
+

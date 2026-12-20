@@ -16,3 +16,6 @@ apps/local-agent/data
 coverage
 playwright-report
 test-results
+*.tsbuildinfo
+.vite
+

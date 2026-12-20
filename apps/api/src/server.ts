@@ -25,9 +25,6 @@ import {
   openDatabase,
 } from "@direction/database";
 import type { z } from "zod";
-import { searchConfiguredSources } from "./jobSources";
-import { appendJobsToGoogleSheets } from "./sheets";
-import { googleConfiguration } from "./googleAuth";
 
 const BODY_LIMIT_BYTES = 1_048_576;
 const PAIR_CODE_TTL_MS = 10 * 60 * 1000;
@@ -353,13 +350,7 @@ export function createApiServer(options: ApiServerOptions): ApiServerHandle {
       if (method === "GET" && path === "/health/integrations") {
         sendJson(response, 200, {
           ok: true,
-          jobSources: {
-            greenhouse: Boolean(process.env.DIRECTION_GREENHOUSE_BOARDS),
-            lever: Boolean(process.env.DIRECTION_LEVER_COMPANIES),
-          },
-          googleSheets: googleConfiguration(),
-          telegram: { configured: Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_ALLOWED_CHAT_ID) },
-          openai: { configured: Boolean(process.env.OPENAI_API_KEY) },
+          mode: "browser-localGoogleSheets"
         });
         return;
       }
@@ -573,29 +564,6 @@ export function createApiServer(options: ApiServerOptions): ApiServerHandle {
           )
           .all(Number(archived), Number(archived), query, query, query, limit);
         sendJson(response, 200, { jobs: rows });
-        return;
-      }
-
-      if (method === "GET" && path === "/v1/jobs/search") {
-        const query = requestUrl.searchParams.get("q")?.trim() ?? "";
-        if (!query) throw new ApiError(400, "query_required", "Provide a job title, keyword, or skill to search");
-        const result = await searchConfiguredSources(query);
-        if (result.jobs.length > 0) {
-          try { await appendJobsToGoogleSheets(result.jobs); } catch (error) { throw new ApiError(502, "sheets_unavailable", error instanceof Error ? error.message : "Google Sheets could not be updated"); }
-          for (const job of result.jobs) {
-            try {
-              const normalized = normalizeJob(job);
-              const sourceId = `live-${new URL(job.sourceUrl).hostname}`;
-              options.database.prepare("INSERT INTO job_sources (id, plugin_id, display_name) VALUES (?, ?, ?) ON CONFLICT(plugin_id) DO NOTHING").run(sourceId, sourceId, new URL(job.sourceUrl).hostname);
-              const existing = options.database.prepare("SELECT j.id FROM jobs j JOIN job_source_links l ON l.job_id=j.id WHERE l.source_id=? AND (l.source_job_id=? OR l.canonical_url=?)").get(sourceId, job.sourceJobId ?? null, normalized.canonicalUrl) as { id: string } | undefined;
-              const id = existing?.id ?? randomUUID();
-              options.database.prepare("INSERT OR IGNORE INTO jobs (id, title, company, location, work_mode, employment_type, salary_min, salary_max, salary_currency, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(id, job.title, job.company, job.location ?? null, job.workMode ?? null, job.employmentType ?? null, job.salaryMin ?? null, job.salaryMax ?? null, job.salaryCurrency ?? null, job.description ?? null);
-              options.database.prepare("INSERT OR IGNORE INTO job_source_links (id, job_id, source_id, source_job_id, source_url, canonical_url, verified_employer_url, posted_at, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(randomUUID(), id, sourceId, job.sourceJobId ?? null, job.sourceUrl, normalized.canonicalUrl, job.verifiedEmployerUrl ?? null, job.postedAt ?? null, normalized.collectedAt);
-            } catch { /* duplicate or schema mismatch is reported through the source response */ }
-          }
-        }
-        const rows = options.database.prepare(`SELECT j.id, j.title, j.company, j.location, j.work_mode AS workMode, j.employment_type AS employmentType, j.salary_min AS salaryMin, j.salary_max AS salaryMax, j.salary_currency AS salaryCurrency, j.description, j.created_at AS createdAt, (SELECT source_url FROM job_source_links l WHERE l.job_id=j.id ORDER BY l.collected_at DESC LIMIT 1) AS sourceUrl, (SELECT verified_employer_url FROM job_source_links l WHERE l.job_id=j.id ORDER BY l.collected_at DESC LIMIT 1) AS verifiedEmployerUrl, (SELECT posted_at FROM job_source_links l WHERE l.job_id=j.id ORDER BY l.collected_at DESC LIMIT 1) AS postedAt FROM jobs j WHERE j.archived_at IS NULL AND (instr(lower(j.title), lower(?)) > 0 OR instr(lower(j.company), lower(?)) > 0 OR instr(lower(COALESCE(j.description,'')), lower(?)) > 0) ORDER BY j.created_at DESC LIMIT 100`).all(query, query, query);
-        sendJson(response, 200, { jobs: rows, errors: result.errors, persistedToSheets: Boolean(process.env.GOOGLE_SHEETS_ID && process.env.GOOGLE_ACCESS_TOKEN) });
         return;
       }
 
@@ -884,3 +852,5 @@ export function createApiServer(options: ApiServerOptions): ApiServerHandle {
     },
   };
 }
+
+

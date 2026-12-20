@@ -1,113 +1,104 @@
-import { Mail, Phone, Building2, Link2, ShieldCheck, AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
-import type { JobRecord } from '../../types';
-import { StatusPill } from '../common/StatusPill';
+﻿import { useState } from 'react';
+import type { JobRecord, ResponseType } from '../../types';
+import { formatDate, safeDomain } from '../../features/jobs/utils';
 
-function scoreLabel(score?: number) {
-  if (score === undefined) return { label: 'Not analyzed', tone: 'neutral' as const };
-  if (score >= 85) return { label: 'Strong match (evidence-based)', tone: 'positive' as const };
-  if (score >= 70) return { label: 'Moderate match (evidence-based)', tone: 'warning' as const };
-  return { label: 'Low match (evidence-based)', tone: 'danger' as const };
-}
-
-export function ContextPanel({ job, isLocalData = false }: { job?: JobRecord; isLocalData?: boolean }) {
-  if (!job) {
-    return <aside className="flex h-full min-h-0 flex-col border-l border-border bg-sidebar p-4 text-sm text-muted">Select a job to see context intelligence.</aside>;
-  }
-  const score = scoreLabel(job.matchScore);
-
+export function ContextPanel({ job, onChange, onDelete, onMarkApplied, onAddResponse, onStatus }: { job: JobRecord | null; onChange: (id: string, patch: Partial<JobRecord>) => Promise<void>; onDelete: (id: string) => Promise<void>; onMarkApplied: (id: string) => void; onAddResponse: (id: string, payload: { type: ResponseType; at: string; source?: string; notes?: string; countsAsResponse: boolean }) => void; onStatus: (id: string, status: any) => void; }) {
+  if (!job) return <aside className="flex h-full min-h-0 flex-col border-l border-border bg-sidebar p-4 text-sm text-muted">Select a record to see details.</aside>;
+  const field = (label: string, value: React.ReactNode) => <div className="flex justify-between gap-3 py-1"><dt className="text-muted">{label}</dt><dd className="text-right text-text break-words">{value || 'Not specified'}</dd></div>;
   return (
-    <aside className="flex h-full min-h-0 flex-col border-l border-border bg-sidebar" aria-label="Job context intelligence panel">
+    <aside className="flex h-full min-h-0 flex-col border-l border-border bg-sidebar" aria-label="Job details panel">
       <div className="border-b border-border px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-text">Context Intelligence</h2>
-            <p className="text-[11px] text-muted">{isLocalData ? 'Saved local record. Analysis has not run.' : 'Reflects selected sample job.'}</p>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold text-text">{job.title}</h2>
+            <p className="truncate text-[11px] text-muted">{job.company} Â· {job.location}</p>
           </div>
-          <StatusPill tone={score.tone}>{job.matchScore === undefined ? 'Not analyzed' : `${job.matchScore}%`}</StatusPill>
+          <button onClick={() => void onDelete(job.id)} className="rounded border border-border px-2 py-1 text-[11px] text-muted hover:bg-hover hover:text-danger">Delete</button>
         </div>
       </div>
-
       <div className="min-h-0 flex-1 overflow-auto p-3 space-y-3">
         <section className="rounded-xl border border-border bg-surface/35 p-3">
-          <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted"><Building2 size={13} /> Company & Opportunity</h3>
-          <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between gap-3"><dt className="text-muted">Company</dt><dd className="text-right text-text">{job.company}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-muted">Role</dt><dd className="text-right text-text">{job.title}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-muted">Location</dt><dd className="text-right text-text">{job.location}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-muted">Work arrangement</dt><dd className="text-right text-text">{job.workMode}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-muted">Employment</dt><dd className="text-right text-text">{job.employmentType}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-muted">Salary</dt><dd className="text-right text-text">{job.salary ?? 'Not published'}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-muted">Source confidence</dt><dd className="text-right text-text">{job.confidence}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-muted">Official careers site</dt><dd className="text-right">{job.verifiedEmployerUrl ? <a className="text-accent hover:underline break-all" href={job.verifiedEmployerUrl} target="_blank" rel="noreferrer">{job.verifiedEmployerUrl}</a> : <span className="text-muted">Unverified / not provided</span>}</dd></div>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Job details</h3>
+          <dl className="mt-2 text-sm">
+            {field('Company', job.company)}
+            {field('Job Profile', job.title)}
+            {field('Job ID', <span className="font-mono text-[11px]">{job.id}</span>)}
+            {field('Application ID', job.applicationId ? <span className="font-mono text-[11px]">{job.applicationId}</span> : 'Not assigned')}
+            {field('Source', job.source)}
+            {field('Original Link', job.sourceUrl ? <a className="text-accent hover:underline" href={job.sourceUrl} target="_blank" rel="noreferrer">{safeDomain(job.sourceUrl) || job.sourceUrl}</a> : 'Not specified')}
+            {field('Location', job.location)}
+            {field('Work arrangement', job.workMode)}
+            {field('Employment type', job.employmentType)}
+            {field('Salary', job.salary || 'Not specified')}
+            {field('Date posted', job.postedAt ? formatDate(job.postedAt) : 'Not specified')}
+            {field('Date applied', job.dateApplied ? formatDate(job.dateApplied) : 'Not specified')}
+            {field('Deadline', job.applicationDeadline ? formatDate(job.applicationDeadline) : 'Not specified')}
+            {field('Current status', <span className="capitalize">{job.status.replaceAll('_',' ')}</span>)}
+            {field('Follow-up', job.followUpDate ? formatDate(job.followUpDate) : 'Not specified')}
+            {field('Recruiter', job.recruiterName || 'Not specified')}
+            {field('Recruiter contact', job.recruiterContact || 'Not specified')}
+            {field('Last updated', formatDate(job.lastUpdated))}
           </dl>
         </section>
 
-        <section className="rounded-xl border border-border bg-surface/35 p-3">
-          <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted"><Mail size={13} /> Recruiter Communication Detection</h3>
-          <div className="mt-3 space-y-2 text-sm">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-muted">Direct communication required?</span>
-              <StatusPill tone={job.matchScore === undefined ? 'neutral' : job.communication.required ? 'warning' : 'neutral'}>{job.matchScore === undefined ? 'Not analyzed' : job.communication.required ? 'Yes (published)' : 'Not detected'}</StatusPill>
-            </div>
-            <div className="flex justify-between gap-3"><span className="text-muted">Channel</span><span className="text-text">{job.communication.channel ?? 'N/A'}</span></div>
-            <div className="flex justify-between gap-3"><span className="text-muted">Recipient</span><span className="text-text">{job.communication.recipientName ?? 'Not published'}</span></div>
-            <div className="flex justify-between gap-3"><span className="text-muted">Email</span><span className="text-text break-all">{job.communication.email ?? 'Not published'}</span></div>
-            <div className="rounded-md border border-border bg-canvas/40 p-2">
-              <div className="text-[11px] font-medium text-muted mb-1">Evidence / instructions</div>
-              <p className="text-xs text-muted leading-5">{job.communication.instructions ? `${job.communication.instructions} ` : ''}{job.communication.evidence}</p>
-            </div>
-            <p className="text-[11px] text-muted">No guessed contacts or message sending. Recruiter outreach is not implemented.</p>
+        <section className="rounded-xl border border-border bg-surface/35 p-3 space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Actions</h3>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => onMarkApplied(job.id)} className="rounded-md bg-accent px-2.5 py-1.5 text-xs font-medium text-black">Mark applied</button>
+            <select defaultValue="" onChange={(e)=>{ const v=e.target.value as any; if(v){ onStatus(job.id, v); e.currentTarget.value=''; } }} className="rounded-md border border-border bg-canvas px-2 py-1.5 text-xs text-text">
+              <option value="">Change status...</option>
+              {['discovered','saved','not_applied','applied','awaiting_response','responded','assessment','interview_scheduled','interview_completed','rejected','offer_received','offer_accepted','withdrawn','archived'].map(s=><option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}
+            </select>
+            {job.sourceUrl && <a href={job.sourceUrl} target="_blank" rel="noreferrer" className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-muted hover:bg-hover hover:text-text">Open original job</a>}
           </div>
+          <label className="block text-[11px] text-muted">Follow-up date<input type="date" value={job.followUpDate ?? ''} onChange={(e)=>void onChange(job.id,{ followUpDate: e.target.value || undefined })} className="mt-1 w-full rounded-md border border-border bg-canvas px-2 py-1.5 text-sm text-text" /></label>
+          <label className="block text-[11px] text-muted">Next action<input value={job.nextAction ?? ''} onChange={(e)=>void onChange(job.id,{ nextAction: e.target.value })} className="mt-1 w-full rounded-md border border-border bg-canvas px-2 py-1.5 text-sm text-text" /></label>
+          <label className="block text-[11px] text-muted">Notes<textarea value={job.notes} onChange={(e)=>void onChange(job.id,{ notes: e.target.value })} rows={4} className="mt-1 w-full rounded-md border border-border bg-canvas px-2 py-1.5 text-sm text-text" /></label>
         </section>
 
         <section className="rounded-xl border border-border bg-surface/35 p-3">
-          <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted"><ShieldCheck size={13} /> Candidate-Job Compatibility</h3>
-          {job.matchScore === undefined ? (
-            <p className="mt-3 rounded-md border border-border bg-canvas/40 p-3 text-xs leading-5 text-muted">
-              No profile-to-job analysis has run. DIRECTION does not infer a
-              match score or skills gap from this listing alone.
-            </p>
-          ) : <div className="mt-3">
-            <div className="flex items-end justify-between gap-2">
-              <div>
-                <div className="text-2xl font-semibold text-text">{job.matchScore}<span className="text-sm text-muted">/100</span></div>
-                <div className="text-[11px] text-muted">{score.label}</div>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Response tracking</h3>
+          <p className="mt-1 text-[11px] text-muted">Counts are calculated from response events. Acknowledgments can be marked as non-counting.</p>
+          <AddResponseForm onAdd={(payload)=>onAddResponse(job.id, payload)} />
+          <div className="mt-3 space-y-2">
+            {job.responseEvents.length === 0 ? <p className="text-xs text-muted">No response events recorded.</p> : [...job.responseEvents].sort((a,b)=>b.at.localeCompare(a.at)).map((r) => (
+              <div key={r.id} className="rounded-md border border-border bg-canvas/40 p-2 text-xs">
+                <div className="flex items-center justify-between gap-2"><span className="font-medium text-text capitalize">{r.type.replaceAll('_',' ')}</span><span className="text-muted">{formatDate(r.at)}</span></div>
+                <div className="mt-1 text-muted">{r.source || 'No source'} {r.countsAsResponse ? 'Â· counts as response' : 'Â· does not count'}</div>
+                {r.notes && <div className="mt-1 text-muted">{r.notes}</div>}
               </div>
-              <StatusPill tone="neutral">Confidence: {job.confidence}</StatusPill>
-            </div>
-            <div className="mt-3 h-2 rounded-full bg-canvas border border-border overflow-hidden"><div className="h-full bg-accent" style={{ width: `${job.matchScore}%` }} /></div>
-            <p className="mt-2 text-[11px] text-muted leading-5">Scoring is not implemented. This sample value is illustrative only and is <span className="text-text">not</span> a hiring probability.</p>
-          </div>}
-
-          {job.matchScore !== undefined && <div className="mt-3 space-y-2">
-            <div className="rounded-md border border-positive/20 bg-positive/5 p-2">
-              <div className="mb-1 flex items-center gap-1 text-xs font-medium text-positive"><CheckCircle2 size={12} /> Matched evidence</div>
-              <ul className="space-y-1 text-xs text-muted">{job.evidence.matched.map((m) => <li key={m}>• {m}</li>)}</ul>
-            </div>
-            <div className="rounded-md border border-warning/20 bg-warning/5 p-2">
-              <div className="mb-1 flex items-center gap-1 text-xs font-medium text-warning"><AlertTriangle size={12} /> Missing / needs verification</div>
-              <ul className="space-y-1 text-xs text-muted">
-                {job.evidence.missingMandatory.map((m) => <li key={m}>• Missing mandatory: {m}</li>)}
-                {job.evidence.missingPreferred.map((m) => <li key={m}>• Missing preferred: {m}</li>)}
-                {job.evidence.missingMandatory.length === 0 && job.evidence.missingPreferred.length === 0 && <li>• No gaps flagged in sample.</li>}
-              </ul>
-            </div>
-            <div className="rounded-md border border-border bg-canvas/40 p-2">
-              <div className="mb-1 flex items-center gap-1 text-xs font-medium text-muted"><XCircle size={12} /> Not verified</div>
-              <p className="text-xs text-muted">No real resume parsing, no live LLM scoring, no automated eligibility decisions.</p>
-            </div>
-          </div>}
+            ))}
+          </div>
         </section>
 
         <section className="rounded-xl border border-border bg-surface/35 p-3">
-          <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted"><Link2 size={13} /> Actions (safe)</h3>
-          <div className="mt-2 text-xs text-muted space-y-1">
-            <p>• Apply opens external tabs only (no auto-submit).</p>
-            <p>{isLocalData ? '• Save creates a local application record; Archive hides the listing without deleting it.' : '• Save/Hide update local UI state in this phase.'}</p>
-            <p>• Email drafting/sending is blocked until configured + approved.</p>
-          </div>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Description</h3>
+          <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-muted">{job.description || 'No description saved.'}</p>
+          {job.skills.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{job.skills.map((s)=><span key={s} className="rounded border border-border bg-canvas px-1.5 py-0.5 text-[10px] text-muted">{s}</span>)}</div>}
         </section>
       </div>
     </aside>
   );
 }
+
+function AddResponseForm({ onAdd }: { onAdd: (payload: { type: ResponseType; at: string; source?: string; notes?: string; countsAsResponse: boolean }) => void }) {
+  const [type, setType] = useState<ResponseType>('first_recruiter_response');
+  const [at, setAt] = useState(() => new Date().toISOString().slice(0,10));
+  const [notes, setNotes] = useState('');
+  const [counts, setCounts] = useState(true);
+  return (
+    <form className="mt-2 grid gap-2" onSubmit={(e)=>{ e.preventDefault(); onAdd({ type, at: new Date(at+'T00:00:00Z').toISOString(), notes: notes.trim() || undefined, countsAsResponse: counts }); setNotes(''); }}>
+      <div className="grid grid-cols-2 gap-2">
+        <select value={type} onChange={(e)=>{ const v=e.target.value as ResponseType; setType(v); setCounts(v !== 'acknowledgment'); }} className="rounded-md border border-border bg-canvas px-2 py-1.5 text-xs text-text">
+          {['acknowledgment','first_recruiter_response','second_recruiter_response','additional_recruiter_response','assessment_invitation','interview_invitation','rejection','offer','other'].map((t)=><option key={t} value={t}>{t.replaceAll('_',' ')}</option>)}
+        </select>
+        <input type="date" value={at} onChange={(e)=>setAt(e.target.value)} className="rounded-md border border-border bg-canvas px-2 py-1.5 text-xs text-text" />
+      </div>
+      <input value={notes} onChange={(e)=>setNotes(e.target.value)} placeholder="Notes / reference" className="rounded-md border border-border bg-canvas px-2 py-1.5 text-xs text-text" />
+      <label className="flex items-center gap-2 text-[11px] text-muted"><input type="checkbox" checked={counts} onChange={(e)=>setCounts(e.target.checked)} />Counts as meaningful response</label>
+      <button className="rounded-md border border-border bg-surface px-2 py-1.5 text-xs text-text hover:bg-hover">Add response event</button>
+    </form>
+  );
+}
+
+
