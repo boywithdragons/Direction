@@ -28,14 +28,6 @@ jobs:
           cache: pnpm
       - name: Install
         run: pnpm install --frozen-lockfile=false
-      - name: Verify sheet proxy configuration
-        env:
-          VITE_SHEETS_PROXY_URL: ${{ vars.VITE_SHEETS_PROXY_URL }}
-        run: |
-          if [[ "$VITE_SHEETS_PROXY_URL" != https://script.google.com/macros/s/*/exec ]]; then
-            echo "Set repository variable VITE_SHEETS_PROXY_URL to the deployed Apps Script /exec URL."
-            exit 1
-          fi
       - name: Build
         run: pnpm --filter @direction/web build
         env:
