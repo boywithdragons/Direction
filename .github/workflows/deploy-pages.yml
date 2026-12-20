@@ -32,6 +32,7 @@ jobs:
         run: pnpm --filter @direction/web build
         env:
           VITE_BASE: /Direction/
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
