@@ -1,13 +1,13 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { JobRecord } from '../types';
-import { createJob, markApplied, addStatus } from '../features/jobs/store';
-import { formatDate, downloadBlob, toCsv, normalizeUrl, safeDomain } from '../features/jobs/utils';
-import { extractFromHtml, extractJobIdFromUrl } from '../features/jobs/import';
+import { createJob, JOB_STATUSES } from '../features/jobs/store';
+import { trackerCsv } from '../features/jobs/backup';
+import { downloadBlob, formatDate, normalizeUrl, safeDomain } from '../features/jobs/utils';
 
 export function AllJobsPage({ jobs, allJobs, upsertJob, patchJob, deleteJob, selectJob, selectedJobId, mode }: { jobs: JobRecord[]; allJobs: JobRecord[]; upsertJob: (job: JobRecord) => Promise<void>; patchJob: (id: string, patch: Partial<JobRecord>) => Promise<void>; deleteJob: (id: string) => Promise<void>; selectJob: (id: string) => void; selectedJobId: string | null; mode: string }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'updated'|'applied'|'company'>('updated');
-  const [draft, setDraft] = useState({ title:'', company:'', location:'', sourceUrl:'', description:'', dateApplied:'', status:'discovered' });
+  const [draft, setDraft] = useState({ title:'', company:'', location:'', sourceUrl:'', description:'', dateApplied:'', status:'saved' });
   const [showAdd, setShowAdd] = useState(mode === 'add-job');
 
   const visible = useMemo(() => {
@@ -20,24 +20,22 @@ export function AllJobsPage({ jobs, allJobs, upsertJob, patchJob, deleteJob, sel
   const saveManual = async () => {
     if (!draft.title.trim() || !draft.company.trim()) return;
     const normalized = draft.sourceUrl ? normalizeUrl(draft.sourceUrl) ?? draft.sourceUrl : undefined;
-    const job = createJob({ title: draft.title, company: draft.company, location: draft.location || undefined, sourceUrl: normalized || undefined, source: normalized ? safeDomain(normalized) : 'Manual entry', description: draft.description, dateApplied: draft.dateApplied || undefined, status: (draft.status as any) || (draft.dateApplied ? 'applied' : 'discovered'), entryMethod: normalized ? 'link' : 'manual', confirmedSubmission: Boolean(draft.dateApplied) });
+    const job = createJob({ title: draft.title, company: draft.company, location: draft.location || undefined, sourceUrl: normalized || undefined, source: normalized ? safeDomain(normalized) : 'Manual entry', description: draft.description, dateApplied: draft.dateApplied || undefined, status: (draft.status as any) || (draft.dateApplied ? 'applied' : 'saved'), entryMethod: normalized ? 'link' : 'manual', confirmedSubmission: Boolean(draft.dateApplied) });
     await upsertJob(job);
-    setDraft({ title:'', company:'', location:'', sourceUrl:'', description:'', dateApplied:'', status:'discovered' });
+    setDraft({ title:'', company:'', location:'', sourceUrl:'', description:'', dateApplied:'', status:'saved' });
     setShowAdd(false);
   };
 
   const exportCsv = () => {
-    const cols = ['Job ID','Application ID','Company','Job Role','Source','Location','Posted Date','Applied Date','Status','Follow-Up Date','Last Updated','Job Link','Notes'];
-    const rows = visible.map((j) => ({'Job ID':j.id,'Application ID':j.applicationId??'','Company':j.company,'Job Role':j.title,'Source':j.source,'Location':j.location,'Posted Date':j.postedAt??'','Applied Date':j.dateApplied??'','Status':j.status,'Follow-Up Date':j.followUpDate??'','Last Updated':j.lastUpdated,'Job Link':j.sourceUrl??'','Notes':j.notes}));
-    downloadBlob(`direction-jobs-${new Date().toISOString().slice(0,10)}.csv`, new Blob([toCsv(rows, cols)], { type: 'text/csv;charset=utf-8' }));
+    downloadBlob(`direction-tracker-${new Date().toISOString().slice(0,10)}.csv`, new Blob([trackerCsv(visible)], { type: 'text/csv;charset=utf-8' }));
   };
 
   const title = mode === 'applied' ? 'Applied Jobs' : mode === 'responses' ? 'Responses' : mode === 'interviews' ? 'Interviews' : mode === 'followups' ? 'Follow-Ups' : mode === 'vault' ? 'Application Vault' : mode === 'add-job' ? 'Add Job' : 'All Jobs';
 
   return <div className="h-full min-h-0 overflow-auto p-4 md:p-6">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-xl font-semibold text-text">{title}</h2><p className="text-sm text-muted">{visible.length} shown Â· {allJobs.length} total records. Select a row to view/edit details.</p></div>
-      <div className="flex gap-2"><button onClick={()=>setShowAdd(v=>!v)} className="rounded-md bg-accent px-3 py-2 text-sm font-medium text-black">{showAdd ? 'Close form' : 'Add Job'}</button><button onClick={exportCsv} className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-text hover:bg-hover">Export CSV</button></div>
+      <div><h2 className="text-xl font-semibold text-text">{title}</h2><p className="text-sm text-muted">{visible.length} shown · {allJobs.length} total records. Select a row to view/edit details.</p></div>
+      <div className="flex gap-2"><button onClick={()=>setShowAdd(v=>!v)} className="rounded-md bg-accent px-3 py-2 text-sm font-medium text-black" data-testid="alljobs-add">{showAdd ? 'Close form' : 'Add Job'}</button><button onClick={exportCsv} className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-text hover:bg-hover" data-testid="alljobs-export-csv">Export CSV</button></div>
     </div>
 
     {(showAdd || mode === 'add-job') && <div className="mb-4 rounded-xl border border-accent/20 bg-surface/45 p-4">
@@ -48,10 +46,10 @@ export function AllJobsPage({ jobs, allJobs, upsertJob, patchJob, deleteJob, sel
         <label className="text-xs text-muted">Job URL (optional)<input value={draft.sourceUrl} onChange={e=>setDraft(d=>({...d,sourceUrl:e.target.value}))} className="mt-1 w-full rounded-md border border-border bg-canvas px-3 py-2 text-sm text-text" placeholder="https://..." /></label>
         <label className="text-xs text-muted">Location<input value={draft.location} onChange={e=>setDraft(d=>({...d,location:e.target.value}))} className="mt-1 w-full rounded-md border border-border bg-canvas px-3 py-2 text-sm text-text" /></label>
         <label className="text-xs text-muted">Date applied<input type="date" value={draft.dateApplied} onChange={e=>setDraft(d=>({...d,dateApplied:e.target.value, status: e.target.value ? 'applied' : d.status}))} className="mt-1 w-full rounded-md border border-border bg-canvas px-3 py-2 text-sm text-text" /></label>
-        <label className="text-xs text-muted">Status<select value={draft.status} onChange={e=>setDraft(d=>({...d,status:e.target.value}))} className="mt-1 w-full rounded-md border border-border bg-canvas px-3 py-2 text-sm text-text">{['discovered','saved','not_applied','applied','awaiting_response','responded','interview_scheduled','rejected','offer_received','withdrawn'].map(s=><option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}</select></label>
+        <label className="text-xs text-muted">Status<select value={draft.status} onChange={e=>setDraft(d=>({...d,status:e.target.value}))} className="mt-1 w-full rounded-md border border-border bg-canvas px-3 py-2 text-sm text-text">{JOB_STATUSES.map(s=><option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}</select></label>
         <label className="text-xs text-muted md:col-span-2">Description / notes<textarea value={draft.description} onChange={e=>setDraft(d=>({...d,description:e.target.value}))} rows={4} className="mt-1 w-full rounded-md border border-border bg-canvas px-3 py-2 text-sm text-text" /></label>
       </div>
-      <div className="mt-3 flex gap-2"><button onClick={()=>void saveManual()} className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-black">Save record</button></div>
+      <div className="mt-3 flex gap-2"><button onClick={()=>void saveManual()} className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-black" data-testid="alljobs-save">Save record</button></div>
     </div>}
 
     <div className="mb-3 flex flex-wrap gap-2">

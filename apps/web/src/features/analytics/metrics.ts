@@ -16,7 +16,7 @@ export interface Metrics {
 }
 
 export function isSubmitted(job: JobRecord) {
-  return job.confirmedSubmission || Boolean(job.dateApplied) || !['discovered', 'saved', 'not_applied', 'archived', 'withdrawn'].includes(job.status);
+  return job.confirmedSubmission || Boolean(job.dateApplied) || !['saved', 'not_applied', 'preparing', 'archived', 'withdrawn'].includes(job.status);
 }
 export function isMeaningfulResponse(type: string) { return type !== 'acknowledgment'; }
 

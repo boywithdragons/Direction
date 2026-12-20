@@ -1,60 +1,116 @@
 # DIRECTION
 
-DIRECTION is a dark, three-panel job-application tracker. It keeps the premium Obsidian-style workspace while removing automated job discovery, web-wide search, scraping, and AI/LLM features. You add jobs yourself by pasting a job URL or entering details manually, and you can connect your own Google Spreadsheet as the cloud source of record.
+DIRECTION is a deterministic, browser-local job application tracker with a dark Obsidian-inspired three-panel workspace. It does not search the web, scrape sites, score matches, summarize resumes, or call any AI/LLM service. You add jobs from URLs you paste, from browser-page metadata you paste, or by manual entry. All metrics and charts are calculated only from records saved in your own workspace.
 
-The built app is browser-local by default: records and your spreadsheet connection are cached in IndexedDB/localStorage in your own browser. Google Sheets access uses your own Google account via Google Identity Services; DIRECTION does not ship or store a shared spreadsheet token.
+## Architecture
 
-## What works now
+- `apps/web` — React + TypeScript + Vite single-page app. This is the active product.
+- `apps/web/src/features/jobs` — URL normalization, duplicate detection, deterministic metadata extraction, lifecycle/event helpers, sync retry/conflict helpers, and backup/CSV logic.
+- `apps/web/src/features/sheets` — Google Identity Services OAuth, Sheets REST calls, and column mapping.
+- `apps/web/src/features/storage` — IndexedDB persistence with localStorage fallback.
+- `apps/web/src/features/analytics` — deterministic metrics and chart data.
+- `apps/web/tests` — Vitest unit tests for pure logic.
+- `apps/web/e2e` — Playwright browser tests against the production preview build.
+- `apps/api`, `packages/*` — repository/test scaffolding; the browser workflow does not require the local API.
 
-- Dashboard with real metrics only: discovered jobs (unique links/manual), submitted applications, first/second/total responses, rejections, awaiting response, interviews, offers, follow-ups due, and rate summaries.
-- Charts and recent activity built only from saved records; no bundled sample data.
-- Add jobs by URL (best-effort metadata extraction) or manual entry.
-- All Jobs / Applied / Responses / Interviews / Follow-Ups / Application Vault filtered views.
-- Context panel to edit notes, next action, follow-up date, status, and response events (including acknowledgments that do not count as responses).
-- Export/import JSON backup and CSV export.
-- My Spreadsheet: connect a spreadsheet URL/ID with your Google sign-in, review headers, map columns, import rows by merge, and push current records to your sheet.
-- Google sign-in is per-user and uses the Sheets API scope only.
+There is no server-held Google token and no shared multi-user database. Records, UI state, and the spreadsheet connection are stored in the browser profile where they were created.
 
-## What is intentionally removed
+## What works
 
-- No AI/LLM/token-based features.
-- No automatic job discovery, public job-source connectors, web-wide search, or scraping.
-- No shared multi-user spreadsheet or server-held Google tokens.
-- No obsolete AI/system workflow modules in the active web UI.
+- Three-panel layout: workspace navigation/vault, center content, and a resizable details drawer.
+- Views: Dashboard, All Jobs, Add Job, Applied Jobs, Responses, Interviews, Follow-Ups, Application Vault, My Spreadsheet, and Settings.
+- Add Job workflow:
+  - validates `http`/`https` URLs and strips common tracking parameters/hash fragments;
+  - detects likely duplicates by normalized URL or company/title;
+  - extracts only explicit `JobPosting` JSON-LD, canonical URL, Open Graph/page title, site name, description, employment type, posted date, and salary when present;
+  - shows an editable preview and saves only after **Confirm & Save**;
+  - offers **Import From Browser** (paste page HTML/description) and **Enter Details Manually** when direct reading is blocked;
+  - never bypasses authentication, CAPTCHA, anti-bot rules, CSP, X-Frame-Options, or site restrictions.
+- Explicit lifecycle: Not Applied, Saved, Preparing, Applied, Awaiting Response, Recruiter Responded, Assessment, Interview Scheduled, Interview Completed, Rejected, Offer Received, Offer Accepted, Withdrawn, and Archived.
+- Stable typed job IDs, application IDs, and timestamped application events with `eventId`, `applicationId`, `eventType`, `timestamp`, `source`, `notes`, and `reference`. Opening an external job link never marks an application as submitted.
+- Dashboard metric cards and deterministic charts for submitted applications, first/second/total responses, rejections, awaiting response, interviews, offers, follow-ups, source/status distribution, and monthly/weekly activity. Empty workspaces show zero, never sample data.
+- Job table filters/sorts, detail editing, status transitions, response-event tracking, follow-up dates, archive/restore with undo notice, and confirmed deletion.
+- JSON backup validation, non-destructive merge restore, confirmed replace restore, exact-order tracker CSV export, and full spreadsheet snapshot export.
+- Optional Google Sheets connect/import/export with per-user authorization, account association, header detection, editable mapping preview, explicit mapping confirmation, readonly scope for reads and Sheets write scope for exports, conflict detection, offline/failure retry queue, active polling, focus/reconnect refresh, and formula-injection protection.
+
+## Intentionally removed
+
+- No OpenAI, Gemini, Claude, Ollama, embeddings, vector databases, model APIs, AI scoring, AI summaries, resume/interview/career copilots, or paid AI services.
+- No web-wide discovery, global job search, crawlers, scheduled scraping, or public job-source connectors.
+- No bulk automated applications or unfinished agent workflows.
+- No Workflow/System placeholder navigation, fake records, fabricated metrics, or dead integrations.
 
 ## Local run
 
-Requirements: Node.js 20+ and pnpm.
+Requirements: Node.js 20+ and pnpm 9+.
 
 ```bash
 pnpm install
 pnpm --filter @direction/web dev
 ```
 
-Open <http://127.0.0.1:5173>.
+Open <http://127.0.0.1:5173/>.
 
-To enable Google Sheets connect/sync:
+The app works fully in local mode with no Google account. `VITE_GOOGLE_CLIENT_ID` is optional and only needed for live Sheets connect/import/export.
 
-1. In Google Cloud, enable the Google Sheets API and create an OAuth client of type **Web application**.
-2. Add `http://127.0.0.1:5173` as an authorized JavaScript origin.
-3. Copy `.env.example` to `.env` and set `VITE_GOOGLE_CLIENT_ID` to the public client ID.
-4. Restart the dev server, open **My Spreadsheet**, paste your spreadsheet URL/ID, authorize, review mapping, then import or sync.
+## Google Sheets configuration
 
-Do not commit `.env`, tokens, client secrets, or credentials. Only the public OAuth client ID belongs in `VITE_GOOGLE_CLIENT_ID`.
+1. In Google Cloud, enable the Google Sheets API.
+2. Create an OAuth client of type **Web application**.
+3. Add `http://127.0.0.1:5173` (and `http://127.0.0.1:4173` for preview builds) as authorized JavaScript origins.
+4. Copy `.env.example` to `.env` and set `VITE_GOOGLE_CLIENT_ID` to the public client ID.
+5. Restart the dev server, open **My Spreadsheet**, paste a spreadsheet URL or ID, authorize, inspect headers, confirm the mapping, then import or export.
+
+DIRECTION requests `spreadsheets.readonly` for inspection/import and the Sheets write scope only when you confirm an export. It stores the authorized account email locally for association, not the access token. Never commit `.env`, client secrets, or tokens. The OAuth client ID is public by design.
+
+Live synchronization is not claimed as tested: automated tests run without Google authorization. A real authorized round trip must be checked manually in your own Google account before relying on it.
+
+## Spreadsheet behavior
+
+- Existing headers are detected and preserved; DIRECTION-created sheets use the required 15 tracker columns in order.
+- Import merges rows into local records and never silently wipes local data.
+- Conflicts compare local and incoming update times against the last confirmed sync; conflicting rows keep the local version and are reported.
+- Export asks for confirmation, writes with `valueInputOption=RAW`, prefixes formula-leading text with an apostrophe, and sets **Saved** only after Google confirms the request.
+- Offline or failed operations are queued with bounded exponential backoff. Polling and focus/reconnect refresh run only after mapping is confirmed.
+
+## Backup and export
+
+- **Export JSON backup** writes `{ schemaVersion: 1, exportedAt, jobs }`.
+- **Restore (merge)** validates records and merges them without replacing existing data; invalid records are skipped and reported.
+- **Restore (replace)** requires an explicit confirmation.
+- **Export tracker CSV** uses exactly: `Company Name`, `Job Profile`, `Job Link`, `Type`, `Salary Offered`, `Date Applied`, `Got Reply?`, `Column 1`, `Response Date`, `Status`, `Followed Up?`, `Interview Invited?`, `2nd Round Interview`, `3rd Round Interview`, `Final Interview`.
+- **Export sheet snapshot** uses the full managed column set in sheet order.
 
 ## Validation
 
 ```bash
-pnpm --filter @direction/web typecheck
-pnpm --filter @direction/web build
+pnpm typecheck
 pnpm test
+pnpm build
+pnpm --filter @direction/web test:e2e
 ```
 
-The local loopback API and SQLite/vault packages remain available for repository tests and future work, but the current web workflow is browser-local and does not require the API for adding, tracking, exporting, or spreadsheet sync.
+The Playwright configuration builds against `vite preview` at <http://127.0.0.1:4173>. Browser checks cover empty state, navigation, Add Job extraction, duplicate warnings, blocked-extraction fallbacks, lifecycle events, archive/restore, delete, Google configuration states, backup/export/restore, keyboard commands, labelled controls, responsive layout, and console/page errors.
 
-## Sync behavior
+To run the app in production mode locally:
 
-- Import merges spreadsheet rows into local records; it does not wipe existing local records. Duplicate matching uses normalized URL or company/title/job identity.
-- Push writes the current DIRECTION records to the selected sheet after your explicit action.
-- The UI does not silently overwrite external sheet edits; re-import before pushing if the sheet was edited elsewhere.
-- Local cache is fallback storage only; your Google Spreadsheet remains the cloud source of record when connected.
+```bash
+pnpm --filter @direction/web build
+pnpm --filter @direction/web preview -- --host 127.0.0.1 --port 4173
+```
+
+## Security and privacy
+
+- Only URLs you provide are read; extraction is deterministic and based on the fetched/pasted page content.
+- No credentials, access tokens, or private keys are stored in source control or browser local records.
+- Formula-leading values are escaped before CSV export or sheet writes.
+- Remote images/scripts are not injected into the app; Google Identity Services is loaded only when an authorized action is requested.
+- Clearing browser site data removes local records and the saved connection; Google Spreadsheet content is unaffected unless you explicitly export to it.
+
+## Known limitations
+
+- Many job sites block cross-origin reads or hide structured data. DIRECTION reports the block and asks for pasted page data or manual entry rather than guessing values.
+- Salary parsing covers explicit JSON-LD `baseSalary` min/max/currency values; complex free-text compensation stays as saved text.
+- Google Sheets live sync requires your own OAuth client configuration and authorized account; automated tests do not perform that round trip.
+- Polling is page-active only, as browser tabs can be suspended by the operating system.
+- The local API and schema packages remain for repository tests and future work; they are not part of the active browser-only workflow.

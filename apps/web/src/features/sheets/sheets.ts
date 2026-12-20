@@ -1,9 +1,10 @@
 import type { JobRecord, SpreadsheetConnection } from '../../types';
 import { DEFAULT_HEADERS, suggestMapping, jobToRow, rowToJob, DIRECTION_FIELDS } from './mapping';
 import { nowIso, parseDateInput, safeDomain, uid } from '../jobs/utils';
-import { createJob, recalc } from '../jobs/store';
+import { addResponse, createJob } from '../jobs/store';
 
-const SCOPES = 'https://www.googleapis.com/auth/spreadsheets';
+const READ_SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly openid email';
+const WRITE_SCOPE = 'https://www.googleapis.com/auth/spreadsheets openid email';
 
 function getClientId() { return (import.meta as any).env.VITE_GOOGLE_CLIENT_ID as string | undefined; }
 
@@ -21,14 +22,14 @@ export async function loadGis(): Promise<void> {
   });
 }
 
-export async function requestAccessToken(prompt: '' | 'consent' = ''): Promise<{ accessToken: string; email?: string }> {
+export async function requestAccessToken(prompt: '' | 'consent' = '', mode: 'readonly' | 'readwrite' = 'readwrite'): Promise<{ accessToken: string; email?: string; scope: 'readonly' | 'readwrite' }> {
   const clientId = getClientId();
   if (!clientId) throw new Error('Missing VITE_GOOGLE_CLIENT_ID. Add it to a local .env (never commit secrets).');
   await loadGis();
   const token: string = await new Promise((resolve, reject) => {
     const client = (window as any).google.accounts.oauth2.initTokenClient({
       client_id: clientId,
-      scope: SCOPES,
+      scope: mode === 'readonly' ? READ_SCOPE : WRITE_SCOPE,
       callback: (resp: any) => resp?.access_token ? resolve(resp.access_token) : reject(new Error(resp?.error_description || resp?.error || 'Google authorization failed.')),
     });
     client.requestAccessToken({ prompt });
@@ -38,7 +39,7 @@ export async function requestAccessToken(prompt: '' | 'consent' = ''): Promise<{
     const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${token}` } });
     if (r.ok) { const j = await r.json(); email = j.email; }
   } catch { /* ignore */ }
-  return { accessToken: token, email };
+  return { accessToken: token, email, scope: mode };
 }
 
 function sheetsApi(token: string) {
@@ -60,7 +61,7 @@ function sheetsApi(token: string) {
       return r.json();
     },
     async valuesUpdate(spreadsheetId: string, range: string, values: string[][]) {
-      const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`, { method: 'PUT', headers, body: JSON.stringify({ values }) });
+      const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?valueInputOption=RAW`, { method: 'PUT', headers, body: JSON.stringify({ values }) });
       if (!r.ok) throw new Error(await friendlySheetsError(r));
       return r.json();
     },
@@ -127,7 +128,7 @@ export function rowsToJobs(headers: string[], rows: string[][], mapping: Record<
       employmentType: partial.employmentType,
       salary: partial.salary,
       dateApplied: partial.dateApplied,
-      status: (partial.status as any) || (partial.dateApplied ? 'applied' : 'discovered'),
+      status: (partial.status as any) || (partial.dateApplied ? 'applied' : 'saved'),
       location: partial.location,
       workMode: partial.workMode as any,
       source: partial.source || (partial.sourceUrl ? safeDomain(partial.sourceUrl) : 'Spreadsheet import'),
@@ -149,11 +150,14 @@ export function rowsToJobs(headers: string[], rows: string[][], mapping: Record<
     const first = (mapping.firstResponseDate ? row[headers.indexOf(mapping.firstResponseDate)] : '') || '';
     const second = (mapping.secondResponseDate ? row[headers.indexOf(mapping.secondResponseDate)] : '') || '';
     const rej = (mapping.rejectionDate ? row[headers.indexOf(mapping.rejectionDate)] : '') || '';
-    const events = [...base.responseEvents];
-    const firstAt = parseDateInput(first) ?? (first ? new Date(first+'T00:00:00Z').toISOString() : ''); if (firstAt && !Number.isNaN(new Date(firstAt).getTime())) events.push({ id: uid('resp'), applicationId: base.applicationId ?? base.id, type: 'first_recruiter_response', at: firstAt, countsAsResponse: true });
-    const secondAt = parseDateInput(second) ?? (second ? new Date(second+'T00:00:00Z').toISOString() : ''); if (secondAt && !Number.isNaN(new Date(secondAt).getTime())) events.push({ id: uid('resp'), applicationId: base.applicationId ?? base.id, type: 'second_recruiter_response', at: secondAt, countsAsResponse: true });
-    const rejAt = parseDateInput(rej) ?? (rej ? new Date(rej+'T00:00:00Z').toISOString() : ''); if (rejAt && !Number.isNaN(new Date(rejAt).getTime())) events.push({ id: uid('resp'), applicationId: base.applicationId ?? base.id, type: 'rejection', at: rejAt, countsAsResponse: true, notes: (mapping.rejectionReason ? row[headers.indexOf(mapping.rejectionReason)] : '') || undefined });
-    return recalc({ ...base, responseEvents: events });
+    let imported = base;
+    const firstAt = parseDateInput(first) ?? (first ? new Date(first + 'T00:00:00Z').toISOString() : '');
+    const secondAt = parseDateInput(second) ?? (second ? new Date(second + 'T00:00:00Z').toISOString() : '');
+    const rejAt = parseDateInput(rej) ?? (rej ? new Date(rej + 'T00:00:00Z').toISOString() : '');
+    if (firstAt && !Number.isNaN(new Date(firstAt).getTime())) imported = addResponse(imported, { type: 'first_recruiter_response', timestamp: firstAt, eventType: 'first_recruiter_response', at: firstAt, countsAsResponse: true });
+    if (secondAt && !Number.isNaN(new Date(secondAt).getTime())) imported = addResponse(imported, { type: 'second_recruiter_response', timestamp: secondAt, eventType: 'second_recruiter_response', at: secondAt, countsAsResponse: true });
+    if (rejAt && !Number.isNaN(new Date(rejAt).getTime())) imported = addResponse(imported, { type: 'rejection', timestamp: rejAt, eventType: 'rejection', at: rejAt, countsAsResponse: true, notes: (mapping.rejectionReason ? row[headers.indexOf(mapping.rejectionReason)] : '') || undefined });
+    return imported;
   });
 }
 

@@ -8,7 +8,7 @@ import { formatDate } from '../../features/jobs/utils';
 export function WorkspaceHeader({ connection, jobsCount }: { connection: SpreadsheetConnection; jobsCount: number }) {
   const { activeView, toggleLeftPanel, toggleRightPanel, search, setSearch, leftPanelOpen, rightPanelOpen, setCommandPaletteOpen, setActiveView } = useUIStore();
   const active = navItems.find((n) => n.id === activeView);
-  const syncTone = connection.syncStatus === 'saved' || connection.syncStatus === 'idle' ? 'positive' : connection.syncStatus === 'failed' || connection.syncStatus === 'conflict' ? 'danger' : connection.syncStatus === 'disconnected' || connection.syncStatus === 'requires_auth' ? 'neutral' : 'warning';
+  const syncTone = connection.syncStatus === 'saved' || connection.syncStatus === 'idle' ? 'positive' : connection.syncStatus === 'failed' || connection.syncStatus === 'conflict' ? 'danger' : connection.syncStatus === 'disconnected' || connection.syncStatus === 'requires_auth' || connection.syncStatus === 'offline' ? 'neutral' : 'warning';
   return (
     <header className="flex items-center gap-2 border-b border-border bg-canvas/95 px-3 py-2 backdrop-blur supports-[backdrop-filter]:bg-canvas/80">
       <button className="rounded-md border border-border bg-surface px-2 py-1.5 text-muted hover:bg-hover hover:text-text" onClick={toggleLeftPanel} aria-label={leftPanelOpen ? 'Collapse left panel' : 'Expand left panel'} aria-pressed={leftPanelOpen}><PanelLeft size={16} /></button>
@@ -18,7 +18,7 @@ export function WorkspaceHeader({ connection, jobsCount }: { connection: Spreads
           <StatusPill tone={syncTone}>{connection.connected ? `Sheets: ${connection.syncStatus.replaceAll('_',' ')}` : 'No spreadsheet connected'}</StatusPill>
           <span className="hidden lg:inline text-[11px] text-muted">{connection.connected ? (connection.title || 'Connected spreadsheet') : 'Local workspace'}</span>
         </div>
-        <p className="truncate text-[11px] text-muted">{connection.lastSyncAt ? `Last sync: ${formatDate(connection.lastSyncAt)}` : 'Last sync: not yet'} Â· {jobsCount} records</p>
+        <p className="truncate text-[11px] text-muted">{connection.lastSyncAt ? `Last sync: ${formatDate(connection.lastSyncAt)}` : 'Last sync: not yet'} · {jobsCount} records</p>
       </div>
       <div className="hidden md:flex items-center gap-2 rounded-md border border-border bg-surface px-2 py-1.5 min-w-[260px] max-w-[420px] flex-1">
         <Search size={14} className="text-muted" />

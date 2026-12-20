@@ -16,10 +16,9 @@
 5. Typecheck: `pnpm typecheck`
 6. Build: `pnpm build`
 
-The current automated suites cover the plugin runtime, database/vault, and
-local API. Some placeholder packages still print scaffold messages and do not
-have tests. Manual local UI flows require pairing the browser and setting up a
-local vault; do not use real personal data for test runs.
+The active automated suites cover the browser-local web workflow and shared
+foundations. Google Sheets requires explicit user authorization. Do not use
+real personal data for test runs.
 
 ## Pull requests
 

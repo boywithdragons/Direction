@@ -69,7 +69,11 @@ export function jobToRow(job: JobRecord, headers: string[], mapping: SheetMappin
   for (const [field, header] of Object.entries(mapping)) byHeader.set(header, values[field] ?? '');
   // also ensure known default header names fill if mapping absent but headers match
   for (const [field, label] of DIRECTION_FIELDS) { if (headers.includes(label) && !byHeader.has(label)) byHeader.set(label, values[field] ?? ''); }
-  return headers.map((h) => byHeader.get(h) ?? '');
+  // Formula-injection protection: Sheets evaluates leading =, +, -, @ as formulas.
+  return headers.map((h) => {
+    const value = String(byHeader.get(h) ?? '');
+    return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  });
 }
 
 export function rowToJob(headers: string[], row: string[], mapping: SheetMapping): Partial<JobRecord> {
@@ -79,7 +83,7 @@ export function rowToJob(headers: string[], row: string[], mapping: SheetMapping
     return idx >= 0 ? (row[idx] ?? '') : '';
   };
   const statusRaw = normalizeText(get('status')).toLowerCase().replace(/\s+/g,'_');
-  const status = (['discovered','saved','not_applied','applied','awaiting_response','responded','assessment','interview_scheduled','interview_completed','rejected','offer_received','offer_accepted','withdrawn','archived'].includes(statusRaw) ? statusRaw : undefined) as any;
+  const status = (['not_applied','saved','preparing','applied','awaiting_response','recruiter_responded','assessment','interview_scheduled','interview_completed','rejected','offer_received','offer_accepted','withdrawn','archived'].includes(statusRaw) ? statusRaw : undefined) as any;
   return {
     id: normalizeText(get('id')) || undefined,
     applicationId: normalizeText(get('applicationId')) || undefined,

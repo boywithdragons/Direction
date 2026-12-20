@@ -9,8 +9,8 @@
 - Connected web Settings and job workspace flows to local profiles, jobs, applications, archive/restore, and the encrypted vault.
 - Added focused API integration and database/vault tests; job and application metadata remains plaintext and no whole-database encryption is provided.
 - CI now runs workspace type-checks and the configured tests in addition to the web build.
-- Created monorepo structure for web/api/local-agent/browser-extension/packages/docs.
+- Created the monorepo structure for the web app, API, shared packages, and docs.
 - Added folder-structure-first README with truthful status matrix.
 - Added Phase 1 Vite React TypeScript web shell with Obsidian-inspired 3-panel layout.
-- Added local sample data, vault grouping scaffold, and persisted UI state.
+- Added persisted browser-local workspace state.
 - Added initial docs (architecture, ADR, setup, deployment, limitations).

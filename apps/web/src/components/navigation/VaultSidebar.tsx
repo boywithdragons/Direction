@@ -28,7 +28,7 @@ function buildVaultGroups(jobs: JobRecord[]) {
 export function VaultSidebar({ jobs = [], loading = false }: { jobs?: JobRecord[]; loading?: boolean }) {
   const { activeView, setActiveView, leftPanelOpen, expandedView, setExpandedView, selectedJobId, selectJob, expandedVaultKeys, toggleVaultKey } = useUIStore();
   const { byDate, tree } = buildVaultGroups(jobs);
-  const applied = jobs.filter((j) => j.dateApplied || ['applied','awaiting_response','responded','assessment','interview_scheduled','interview_completed','rejected','offer_received','offer_accepted'].includes(j.status));
+  const applied = jobs.filter((j) => j.dateApplied || ['applied','awaiting_response','recruiter_responded','assessment','interview_scheduled','interview_completed','rejected','offer_received','offer_accepted'].includes(j.status));
   const notApplied = jobs.filter((j) => !applied.includes(j));
   const isOpen = (key: string) => expandedVaultKeys.includes(key);
 

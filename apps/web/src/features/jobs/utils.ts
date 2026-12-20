@@ -41,18 +41,32 @@ export function safeDomain(url?: string) {
 export function parseDateInput(value: string | undefined | null): string | undefined {
   const v = normalizeText(value);
   if (!v) return undefined;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+    const parsed = new Date(`${v}T00:00:00Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === v ? v : undefined;
+  }
   const m = v.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
   if (m) {
-    const dd = m[1].padStart(2,'0');
-    const mm = m[2].padStart(2,'0');
+    const first = Number(m[1]);
+    const second = Number(m[2]);
     const yy = m[3].length === 2 ? `20${m[3]}` : m[3];
-    const iso = `${yy}-${mm}-${dd}`;
-    if (!Number.isNaN(new Date(iso + 'T00:00:00Z').getTime())) return iso;
+    // Interpret as MM/DD/YYYY when the first component can be a month, otherwise DD/MM/YYYY.
+    const mm = first <= 12 && second <= 31 ? first : second;
+    const dd = first <= 12 && second <= 31 ? second : first;
+    const iso = `${yy}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
+    const parsed = new Date(`${iso}T00:00:00Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso ? iso : undefined;
   }
   const d = new Date(v);
-  if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0,10);
-  return undefined;
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString().slice(0, 10);
+}
+
+/** Preserves the full timestamp for application events; date-only input becomes midnight UTC. */
+export function parseTimestampInput(value: string | undefined | null): string | undefined {
+  const v = normalizeText(value);
+  if (!v) return undefined;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
 }
 
 export function formatDate(iso?: string) {

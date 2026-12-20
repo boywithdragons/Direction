@@ -13,6 +13,7 @@ import { CommandPalette } from './components/common/CommandPalette';
 import { loadJobsAsync, saveJobsAsync, loadConnectionAsync, saveConnectionAsync } from './features/storage/db';
 import { recalc, markApplied, addResponse, addStatus, mergeJobs, emptyConnection } from './features/jobs/store';
 import { nowIso } from './features/jobs/utils';
+import { validateBackup } from './features/jobs/backup';
 
 export function App() {
   const { activeView, selectedJobId, selectJob, setActiveView, search, statusFilter, sourceFilter, dateFilter } = useUIStore();
@@ -77,6 +78,14 @@ export function App() {
     });
   }, [persistJobs]);
 
+  const importBackup = useCallback(async (file: File) => {
+    const result = validateBackup(await file.text());
+    if (!result.ok) throw new Error(result.errors.join(' '));
+    await mergeImportedJobs(result.jobs);
+    setNotice(`Imported ${result.jobs.length} record(s) without replacing existing data.`);
+    window.setTimeout(() => setNotice(null), 3000);
+  }, [mergeImportedJobs]);
+
   const patchJob = useCallback(async (id: string, patch: Partial<JobRecord>) => {
     await persistJobs((prev) => prev.map((j) => j.id === id ? recalc({ ...j, ...patch, lastUpdated: nowIso() }) : j));
   }, [persistJobs]);
@@ -87,12 +96,18 @@ export function App() {
     if (selectedJobId === id) selectJob(null);
   }, [persistJobs, selectedJobId, selectJob]);
 
+  const archiveJob = useCallback(async (id: string, archived: boolean) => {
+    await patchJob(id, { archived });
+    setNotice(archived ? 'Record archived. Use Restore to undo.' : 'Record restored.');
+    window.setTimeout(() => setNotice(null), 4000);
+  }, [patchJob]);
+
   const selectedJob = useMemo(() => jobs.find((j) => j.id === selectedJobId) ?? null, [jobs, selectedJobId]);
 
   const filteredJobs = useMemo(() => {
     const q = search.trim().toLowerCase();
     return jobs.filter((job) => {
-      if (activeView === 'applied' && !job.dateApplied && !['applied','awaiting_response','responded','assessment','interview_scheduled','interview_completed','rejected','offer_received','offer_accepted'].includes(job.status)) return false;
+      if (activeView === 'applied' && !job.dateApplied && !['applied','awaiting_response','recruiter_responded','assessment','interview_scheduled','interview_completed','rejected','offer_received','offer_accepted'].includes(job.status)) return false;
       if (activeView === 'responses' && !job.responseEvents.some((r)=>r.countsAsResponse)) return false;
       if (activeView === 'interviews' && !(job.status.startsWith('interview') || job.responseEvents.some(r=>r.type==='interview_invitation'))) return false;
       if (activeView === 'followups' && !job.followUpDate) return false;
@@ -110,23 +125,26 @@ export function App() {
     });
   }, [jobs, search, activeView, statusFilter, sourceFilter, dateFilter]);
 
+  const dashboard = <DashboardPage jobs={jobs} onOpenJob={(id) => { selectJob(id); setActiveView('all-jobs'); }} onAddJob={addOrMergeJob} onMergeJobs={mergeImportedJobs} notice={notice} connection={connection} onNavigate={setActiveView} onImportBackup={importBackup} focusAddJob={activeView === 'add-job'} />;
+
   const content = (() => {
     switch (activeView) {
       case 'settings':
-        return <SettingsPage jobs={jobs} replaceJobs={persistJobs} connection={connection} />;
+        return <SettingsPage jobs={jobs} replaceJobs={persistJobs} mergeImportedJobs={mergeImportedJobs} connection={connection} />;
       case 'spreadsheet':
         return <SpreadsheetPage jobs={jobs} connection={connection} updateConnection={persistConnection} mergeImportedJobs={mergeImportedJobs} />;
+      case 'add-job':
+        return dashboard;
       case 'all-jobs':
       case 'applied':
       case 'responses':
       case 'interviews':
       case 'followups':
-      case 'add-job':
       case 'vault':
         return <AllJobsPage jobs={filteredJobs} allJobs={jobs} upsertJob={upsertJob} patchJob={patchJob} deleteJob={deleteJob} selectJob={(id)=>{selectJob(id);}} selectedJobId={selectedJobId} mode={activeView} />;
       case 'dashboard':
       default:
-        return <DashboardPage jobs={jobs} onOpenJob={(id) => { selectJob(id); setActiveView('all-jobs'); }} onAddJob={addOrMergeJob} notice={notice} connection={connection} />;
+        return dashboard;
     }
   })();
 
@@ -136,7 +154,7 @@ export function App() {
         left={<VaultSidebar jobs={jobs} loading={loading} />}
         header={<WorkspaceHeader connection={connection} jobsCount={jobs.length} />}
         center={content}
-        right={<ContextPanel job={selectedJob} onChange={patchJob} onDelete={deleteJob} onMarkApplied={(id)=>{ const j=jobs.find(x=>x.id===id); if(j) void upsertJob(markApplied(j)); }} onAddResponse={(id, payload)=>{ const j=jobs.find(x=>x.id===id); if(j) void upsertJob(addResponse(j, payload)); }} onStatus={(id,status)=>{ const j=jobs.find(x=>x.id===id); if(j) void upsertJob(addStatus(j,status,'Status updated')); }} />}
+        right={<ContextPanel job={selectedJob} onChange={patchJob} onDelete={deleteJob} onMarkApplied={(id)=>{ const j=jobs.find(x=>x.id===id); if(j) void upsertJob(markApplied(j)); }} onAddResponse={(id, payload)=>{ const j=jobs.find(x=>x.id===id); if(j) void upsertJob(addResponse(j, payload)); }} onStatus={(id,status)=>{ const j=jobs.find(x=>x.id===id); if(j) void upsertJob(addStatus(j,status,'Status updated')); }} onArchive={(id,archived)=>{ void archiveJob(id,archived); }} />}
       />
       <CommandPalette />
     </div>

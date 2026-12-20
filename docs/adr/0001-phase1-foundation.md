@@ -10,7 +10,8 @@ DIRECTION requires a premium, functional, local-first foundation that can grow i
 - Use a pnpm monorepo with `apps/*` and `packages/*`.
 - Build Phase 1 frontend with React + TypeScript + Vite + Tailwind + Zustand.
 - Persist only UI state locally (localStorage) in Phase 1; defer IndexedDB/domain DB to next increments.
-- Scaffold backend/local-agent/browser-extension packages now to make boundaries explicit.
+- Keep backend and shared-package boundaries explicit while the browser-local web
+  app remains the active product runtime.
 - Keep README structure-first and status-truthful.
 
 ## Consequences
@@ -25,5 +26,4 @@ DIRECTION requires a premium, functional, local-first foundation that can grow i
 - Some controls are functional at UI-state level but not connected to external systems.
 
 ## Follow-up
-- Phase 2: connector framework + normalized storage + dedupe.
-- Phase 3: evidence-based matching and resume diffing with validation.
+- Phase 2: optional integration hardening and visual regression coverage.

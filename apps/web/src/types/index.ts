@@ -10,13 +10,14 @@ export type ViewId =
   | 'spreadsheet'
   | 'settings';
 
+/** Explicit lifecycle states. Legacy values are normalized on load. */
 export type JobStatus =
-  | 'discovered'
-  | 'saved'
   | 'not_applied'
+  | 'saved'
+  | 'preparing'
   | 'applied'
   | 'awaiting_response'
-  | 'responded'
+  | 'recruiter_responded'
   | 'assessment'
   | 'interview_scheduled'
   | 'interview_completed'
@@ -27,6 +28,7 @@ export type JobStatus =
   | 'archived';
 
 export type EntryMethod = 'link' | 'manual';
+
 export type ResponseType =
   | 'acknowledgment'
   | 'first_recruiter_response'
@@ -38,27 +40,53 @@ export type ResponseType =
   | 'offer'
   | 'other';
 
-export interface StatusEvent {
-  id: string;
-  at: string;
-  status: JobStatus;
-  note?: string;
-}
+export type ApplicationEventType = ResponseType | 'application_created' | 'status_changed' | 'follow_up_set' | 'note_added';
 
-export interface ResponseEvent {
+/**
+ * Timestamped record of a meaningful change. `id/type/at` are retained as
+ * compatibility aliases for records created by earlier local builds.
+ */
+export interface ApplicationEvent {
+  eventId: string;
   id: string;
   applicationId: string;
+  eventType: ApplicationEventType;
   type: ResponseType;
+  timestamp: string;
   at: string;
   source?: string;
   notes?: string;
   reference?: string;
   countsAsResponse: boolean;
+  status?: JobStatus;
+}
+
+export type ResponseEvent = ApplicationEvent;
+
+export interface StatusEvent {
+  eventId: string;
+  id: string;
+  at: string;
+  timestamp: string;
+  status: JobStatus;
+  note?: string;
+}
+
+/** Stable application identity, kept separate from the job posting. */
+export interface ApplicationRecord {
+  applicationId: string;
+  jobId: string;
+  status: JobStatus;
+  createdAt: string;
+  submittedAt?: string;
+  confirmedSubmission: boolean;
+  lastUpdated: string;
 }
 
 export interface JobRecord {
   id: string; // Job ID
   applicationId?: string;
+  application?: ApplicationRecord;
   entryMethod: EntryMethod;
   title: string;
   company: string;
@@ -71,6 +99,7 @@ export interface JobRecord {
   postedLabel: string;
   source: string;
   sourceUrl?: string;
+  canonicalUrl?: string;
   verifiedEmployerUrl?: string;
   jobIdExternal?: string;
   status: JobStatus;
@@ -94,6 +123,18 @@ export interface JobRecord {
   lastUpdated: string;
 }
 
+export type SyncStatus =
+  | 'disconnected'
+  | 'idle'
+  | 'syncing'
+  | 'saving'
+  | 'saved'
+  | 'pending_retry'
+  | 'conflict'
+  | 'failed'
+  | 'offline'
+  | 'requires_auth';
+
 export interface SpreadsheetConnection {
   connected: boolean;
   spreadsheetId?: string;
@@ -101,7 +142,9 @@ export interface SpreadsheetConnection {
   title?: string;
   accountEmail?: string;
   lastSyncAt?: string;
-  syncStatus: 'disconnected' | 'idle' | 'syncing' | 'saved' | 'pending_retry' | 'conflict' | 'failed' | 'requires_auth';
+  syncStatus: SyncStatus;
   message?: string;
   mapping?: Record<string, string>;
+  mappingConfirmed?: boolean;
+  permissionsScope?: 'readonly' | 'readwrite';
 }

@@ -138,6 +138,6 @@ export function buildDraft(extracted: ExtractedJob): JobRecord {
     salary: extracted.salary,
     skills: extracted.skills,
     entryMethod: 'link',
-    status: 'discovered',
+    status: 'saved',
   });
 }

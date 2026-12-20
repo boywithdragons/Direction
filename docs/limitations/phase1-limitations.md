@@ -13,11 +13,12 @@ current implementation status.
   requested intelligence modules remain unimplemented.
 - No application form automation or submission exists. The API rejects
   submitted-status transitions.
-- Gmail, Telegram, Sheets, browser extension, and local agent are placeholders.
+- Google Sheets requires explicit OAuth configuration and has not been tested
+  against a live authorized account in automated tests.
 - The plugin runtime is in-process, is not a security sandbox, and has no
   shipped production plugins.
-- No remote sync, automated backups, browser E2E suite, or visual regression
-  suite exists.
+- No remote sync or visual regression suite exists. Browser E2E coverage exists
+  but requires a locally installed Playwright browser.
 
 ## Safety constraints
 
