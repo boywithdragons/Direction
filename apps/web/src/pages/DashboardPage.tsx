@@ -7,13 +7,13 @@ import { extractDeterministic, type ExtractionResult } from '../features/jobs/ex
 
 type Preview = ExtractionResult & { sourceUrl: string; error?: string };
 
-export function DashboardPage({ jobs, onOpenJob, onAddJob, onMergeJobs, notice, connection, onNavigate, onImportBackup, focusAddJob }: {
+export function DashboardPage({ jobs, onOpenJob, onAddJob, onMergeJobs, notice, syncState, onNavigate, onImportBackup, focusAddJob }: {
   jobs: JobRecord[];
   onOpenJob: (id: string) => void;
   onAddJob: (job: JobRecord) => Promise<void>;
   onMergeJobs: (jobs: JobRecord[]) => Promise<void>;
   notice: string | null;
-  connection: { connected: boolean; title?: string; lastSyncAt?: string };
+  syncState: { tab?: string; lastSyncAt?: string };
   onNavigate: (view: 'settings' | 'spreadsheet' | 'add-job') => void;
   onImportBackup: (file: File) => Promise<void>;
   focusAddJob?: boolean;
@@ -155,11 +155,11 @@ export function DashboardPage({ jobs, onOpenJob, onAddJob, onMergeJobs, notice, 
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
         <h2 className="text-xl font-semibold text-text">Dashboard</h2>
-        <p className="text-sm text-muted">Track real applications from links you provide. Google Sheets is optional.</p>
+        <p className="text-sm text-muted">Track real applications in your mapped sheet.</p>
       </div>
-      <div className="text-xs text-muted" data-testid="connection-status">
-        {connection.connected ? `Spreadsheet: ${connection.title || 'Connected'}` : 'Spreadsheet: not connected'}
-        {connection.lastSyncAt ? ` · Last sync ${formatDate(connection.lastSyncAt)}` : ''}
+      <div className="text-xs text-muted" data-testid="syncState-status">
+        {`Spreadsheet: ${syncState.tab || 'Mapped tab'}`}
+        {syncState.lastSyncAt ? ` · Last sync ${formatDate(syncState.lastSyncAt)}` : ''}
       </div>
     </div>
 
@@ -234,7 +234,7 @@ export function DashboardPage({ jobs, onOpenJob, onAddJob, onMergeJobs, notice, 
         <button onClick={() => document.querySelector<HTMLInputElement>('input[aria-label="Job URL"]')?.focus()} className="rounded-md bg-accent px-3 py-2 text-sm font-medium text-black">Add Job</button>
         <button onClick={() => setManual(true)} className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-text">Add Manually</button>
         <button onClick={() => fileRef.current?.click()} className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-text">Import Backup</button>
-        <button onClick={() => onNavigate('spreadsheet')} className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-text">Connect Spreadsheet</button>
+        <button onClick={() => onNavigate('spreadsheet')} className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-text">Sheet status</button>
         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" aria-label="Import backup file" onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void onImportBackup(f); e.currentTarget.value = ''; }} />
       </div>
     </section>}

@@ -350,7 +350,7 @@ export function createApiServer(options: ApiServerOptions): ApiServerHandle {
       if (method === "GET" && path === "/health/integrations") {
         sendJson(response, 200, {
           ok: true,
-          mode: "browser-localGoogleSheets"
+          mode: "local-api-foundation"
         });
         return;
       }

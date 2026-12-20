@@ -1,28 +1,7 @@
 # Foundation Limitations
 
-This note records the initial foundation scope; see the root README for the
-current implementation status.
+The active web app requires a deployed Apps Script Web App and its three mapped tabs. Automated tests mock the proxy and cannot validate a live Google deployment, its permissions, or browser cross-origin behavior. A live login and read/write round trip is required before production use.
 
-## Current gaps
+The `NuLl` account deliberately has an empty password. Anyone who knows its username and endpoint can access that tab. Apps Script limits failed login attempts per username, but this does not protect a passwordless account.
 
-- Job listings are entered manually; no source connector or freshness pipeline
-  exists.
-- Profile payloads are encrypted, but jobs and application metadata are
-  plaintext in SQLite.
-- Resume upload/parsing, evidence-based matching, AI providers, and all
-  requested intelligence modules remain unimplemented.
-- No application form automation or submission exists. The API rejects
-  submitted-status transitions.
-- Google Sheets requires explicit OAuth configuration and has not been tested
-  against a live authorized account in automated tests.
-- The plugin runtime is in-process, is not a security sandbox, and has no
-  shipped production plugins.
-- No remote sync or visual regression suite exists. Browser E2E coverage exists
-  but requires a locally installed Playwright browser.
-
-## Safety constraints
-
-- No application submission or communication sending is performed.
-- Use only user-authorized data for future integrations.
-- Never store secrets or private personal data in fixtures, source control, or
-  public client-side environment variables.
+The local API, database vault, and plugin runtime remain separate foundations. They are not used by the hosted web app.

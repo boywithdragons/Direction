@@ -1,8 +1,6 @@
-import type { ApplicationEvent, ApplicationRecord, JobRecord, JobStatus, ResponseEvent, ResponseType, StatusEvent, EntryMethod, SpreadsheetConnection } from '../../types';
+import type { ApplicationEvent, ApplicationRecord, JobRecord, JobStatus, ResponseEvent, ResponseType, StatusEvent, EntryMethod, SheetSyncState } from '../../types';
 import { normalizeKey, normalizeText, normalizeUrl, nowIso, parseDateInput, parseTimestampInput, safeDomain, todayIso, uid } from './utils';
 
-export const JOBS_STORAGE_KEY = 'direction-jobs-v3';
-export const SHEET_STORAGE_KEY = 'direction-sheet-v3';
 
 export type JobDraft = Partial<JobRecord> & { title: string; company: string };
 
@@ -56,13 +54,7 @@ export function coerceStatus(value: unknown, fallback: JobStatus = 'saved'): Job
   return JOB_STATUSES.includes(normalized as JobStatus) ? normalized as JobStatus : fallback;
 }
 
-export function emptyConnection(): SpreadsheetConnection {
-  return {
-    connected: false,
-    syncStatus: 'disconnected',
-    message: 'No Google Spreadsheet connected.',
-  };
-}
+export function initialSyncState(): SheetSyncState { return { syncStatus: 'idle' }; }
 
 function responseEventFrom(value: unknown, fallbackApplicationId: string): ResponseEvent | null {
   if (!value || typeof value !== 'object') return null;
@@ -351,32 +343,6 @@ function dedupeStatusEvents(events: StatusEvent[]) {
     seen.add(key);
     return true;
   });
-}
-
-export function loadJobs(): JobRecord[] {
-  try {
-    const raw = localStorage.getItem(JOBS_STORAGE_KEY);
-    return raw ? normalizeJobRecords(JSON.parse(raw)) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveJobs(jobs: JobRecord[]) {
-  localStorage.setItem(JOBS_STORAGE_KEY, JSON.stringify(jobs));
-}
-
-export function loadConnection(): SpreadsheetConnection {
-  try {
-    const raw = localStorage.getItem(SHEET_STORAGE_KEY);
-    return raw ? { ...emptyConnection(), ...JSON.parse(raw) } : emptyConnection();
-  } catch {
-    return emptyConnection();
-  }
-}
-
-export function saveConnection(connection: SpreadsheetConnection) {
-  localStorage.setItem(SHEET_STORAGE_KEY, JSON.stringify(connection));
 }
 
 export function statusLabel(status: JobStatus) {

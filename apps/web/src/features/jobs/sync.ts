@@ -8,7 +8,8 @@ export type SyncOperation = 'pull' | 'push';
 export interface RetryItem {
   id: string;
   operation: SyncOperation;
-  spreadsheetId: string;
+  username: string;
+  tab: string;
   attempts: number;
   createdAt: string;
   nextAttemptAt: string;

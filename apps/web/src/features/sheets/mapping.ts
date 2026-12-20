@@ -1,4 +1,4 @@
-import type { JobRecord, SpreadsheetConnection } from '../../types';
+import type { JobRecord } from '../../types';
 import { normalizeText } from '../jobs/utils';
 
 export type SheetMapping = Record<string, string>; // direction field -> sheet header

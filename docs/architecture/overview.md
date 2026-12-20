@@ -1,31 +1,22 @@
 # Architecture Overview
 
-## Current runtime boundaries
+## Active web app
 
-- `apps/web`: the active React interface. It stores records in IndexedDB with a
-  localStorage fallback and performs deterministic URL/metadata processing in
-  the browser.
-- `apps/api`, `packages/database`, `packages/plugin-runtime`, `packages/schemas`,
-  and `packages/shared-types`: retained repository foundations; they are not
-  required for the browser-local tracker workflow.
+`apps/web` is the active React and TypeScript single-page app. It can be hosted on GitHub Pages. The entire workspace is gated by a server-validated login. Sessions and current jobs are held in memory; a reload requires login.
 
-## Local data flow
+The web app calls a Google Apps Script Web App over HTTPS. Apps Script validates the exact username and password, issues a short-lived session token, selects the user's fixed tab, and reads or writes the hardcoded spreadsheet. The browser never receives Google credentials. The 15 tracker columns keep their original order. `Column 1` carries tagged rich-job metadata while preserving any existing text in that cell. Writes include the last read revision and fail if the sheet changed.
 
 ```mermaid
 flowchart LR
-    User --> Web["React web app"]
-    Web -->|records and UI state| Browser["IndexedDB / localStorage"]
-    Web -->|optional explicit OAuth calls| Sheets["Google Sheets"]
+    User --> Web[React web app]
+    Web -->|username and password at login; session token afterward| Proxy[Apps Script Web App]
+    Proxy -->|fixed spreadsheet and mapped tab| Sheet[Google Sheet]
 ```
 
-The active product has no required server or account service. Google access is
-optional and is only used after the user explicitly connects a spreadsheet.
-There is no automated application submission.
+`apps/api`, `packages/database`, and related packages are retained local API foundations and are not used by the active hosted web app.
 
 ## Product constraints
 
-- Never send communications or submit applications without explicit user
-  approval. The current API rejects transitions to submitted states.
-- Keep personal data and credentials out of fixtures and version control.
-- Treat job-source content as untrusted; connectors have not been implemented.
-- Do not add AI, web-wide discovery, scraping, or automated submission features.
+- Do not put passwords, Google credentials, or write permissions in Vite variables or client code.
+- Do not send communications or submit applications without explicit user approval.
+- Treat job-source content as untrusted.

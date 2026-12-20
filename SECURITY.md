@@ -1,18 +1,7 @@
 # Security Policy
 
-## Reporting
-If you discover a security issue, do not post secrets or exploit details publicly. Open a private report channel if available; otherwise create a minimal issue without sensitive data and request a secure contact path.
+Report security issues privately through a repository security advisory or another private contact channel. Do not post credentials or sensitive records publicly.
 
-## Security baseline (Phase 1)
-- No secrets in the repository (`.env.example` only)
-- No private user data committed
-- Local-only UI persistence (browser storage)
-- No external integration credentials required for Phase 1
+The active web app sends login credentials only to the configured HTTPS Apps Script endpoint. Google spreadsheet access and password checks run in Apps Script. Session tokens and current jobs stay in browser memory and are cleared from the active workspace on logout; a reload requires login. Apps Script validates the username-to-tab mapping on every operation and rejects writes when the sheet revision has changed.
 
-## Planned controls (future phases)
-- Authenticated backend sessions and endpoint authorization
-- OAuth PKCE and server-side token storage
-- Encryption for sensitive stored credentials
-- Audit logging and rate limiting
-- Prompt-injection defenses for untrusted job/email content
-- Explicit approval snapshots for submissions/messages
+Do not commit `.env`, Apps Script password properties, personal records, or exported backups. The `NuLl` account is passwordless by explicit product requirement, so its tab is accessible to anyone who knows the account name and endpoint.

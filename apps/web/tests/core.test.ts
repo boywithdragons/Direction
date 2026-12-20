@@ -292,7 +292,7 @@ describe('spreadsheet mapping', () => {
 
 describe('retry behavior', () => {
   const item = {
-    id: 'r1', operation: 'pull' as const, spreadsheetId: 'sheet', attempts: 0,
+    id: 'r1', operation: 'pull' as const, username: 'NuLl', tab: 'NuLl', attempts: 0,
     createdAt: '2026-01-01T00:00:00.000Z', nextAttemptAt: '2026-01-01T00:00:00.000Z',
   };
 

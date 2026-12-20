@@ -37,7 +37,6 @@ interface UIState {
 }
 
 export const useUIStore = create<UIState>()(
-  persist(
     (set) => ({
       activeView: 'dashboard',
       selectedJobId: null,
@@ -67,7 +66,5 @@ export const useUIStore = create<UIState>()(
       setVaultGroupBy: (vaultGroupBy) => set({ vaultGroupBy }),
       toggleVaultKey: (key) => set((s) => ({ expandedVaultKeys: s.expandedVaultKeys.includes(key) ? s.expandedVaultKeys.filter((k) => k !== key) : [...s.expandedVaultKeys, key] })),
       setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen })
-    }),
-    { name: 'direction-ui-state-v3', partialize: (s) => ({ activeView: s.activeView, selectedJobId: s.selectedJobId, leftPanelOpen: s.leftPanelOpen, rightPanelOpen: s.rightPanelOpen, leftPanelWidth: s.leftPanelWidth, rightPanelWidth: s.rightPanelWidth, vaultGroupBy: s.vaultGroupBy, expandedVaultKeys: s.expandedVaultKeys }) }
-  )
+    })
 );

@@ -1,8 +1,8 @@
 import { downloadBlob, nowIso } from '../features/jobs/utils';
 import { spreadsheetSnapshotCsv, trackerCsv, validateBackup } from '../features/jobs/backup';
-import type { JobRecord, SpreadsheetConnection } from '../types';
+import type { JobRecord, SheetSyncState } from '../types';
 
-export function SettingsPage({ jobs, replaceJobs, mergeImportedJobs, connection }: { jobs: JobRecord[]; replaceJobs: (jobs: JobRecord[]) => Promise<void>; mergeImportedJobs: (jobs: JobRecord[]) => Promise<void>; connection: SpreadsheetConnection }) {
+export function SettingsPage({ jobs, replaceJobs, mergeImportedJobs, syncState, username, tab, onSync, onLogout }: { jobs: JobRecord[]; replaceJobs: (jobs: JobRecord[]) => Promise<void>; mergeImportedJobs: (jobs: JobRecord[]) => Promise<void>; syncState: SheetSyncState; username: string; tab: string; onSync: () => Promise<void>; onLogout: () => void }) {
   const exportJson = () => {
     downloadBlob(`direction-backup-${new Date().toISOString().slice(0, 10)}.json`, new Blob([JSON.stringify({ schemaVersion: 1, exportedAt: nowIso(), jobs }, null, 2)], { type: 'application/json' }));
   };
@@ -26,16 +26,16 @@ export function SettingsPage({ jobs, replaceJobs, mergeImportedJobs, connection 
     }).catch((e: unknown) => alert(e instanceof Error ? e.message : 'Import failed'));
   };
   const clearAll = async () => {
-    if (!window.confirm('Clear all local DIRECTION records from this browser? This does not affect your Google Sheet.')) return;
+    if (!window.confirm('Clear all records from your mapped sheet?')) return;
     await replaceJobs([]);
   };
 
   return <div className="h-full min-h-0 overflow-auto p-4 md:p-6">
-    <div className="mb-4"><h2 className="text-xl font-semibold text-text">Settings</h2><p className="text-sm text-muted">Local preferences, backups, and workspace info. No secrets are stored in source files.</p></div>
+    <div className="mb-4"><h2 className="text-xl font-semibold text-text">Settings</h2><p className="text-sm text-muted">Backups and workspace info.</p></div>
     <div className="grid gap-4 xl:grid-cols-2">
       <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
         <h3 className="text-sm font-semibold text-text">Backup & export</h3>
-        <p className="text-xs text-muted">CSV uses the required tracker column order. Restore by merge is non-destructive; replace requires confirmation.</p>
+        <p className="text-xs text-muted">CSV uses the required tracker column order. Merge adds records; replace writes the backup to your mapped sheet after confirmation.</p>
         <div className="flex flex-wrap gap-2">
           <button onClick={exportJson} className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-text hover:bg-hover" data-testid="export-json">Export JSON backup</button>
           <button onClick={exportCsv} className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-text hover:bg-hover" data-testid="export-tracker-csv">Export tracker CSV</button>
@@ -43,23 +43,23 @@ export function SettingsPage({ jobs, replaceJobs, mergeImportedJobs, connection 
           <label className="cursor-pointer rounded-md border border-border bg-surface px-3 py-2 text-sm text-text hover:bg-hover">Restore (merge)<input type="file" accept="application/json,.json" className="sr-only" data-testid="restore-merge" onChange={e=>{ const f=e.currentTarget.files?.[0]; if(f) importJson(f, 'merge'); e.currentTarget.value=''; }} /></label>
           <label className="cursor-pointer rounded-md border border-border bg-surface px-3 py-2 text-sm text-text hover:bg-hover">Restore (replace)<input type="file" accept="application/json,.json" className="sr-only" onChange={e=>{ const f=e.currentTarget.files?.[0]; if(f) importJson(f, 'replace'); e.currentTarget.value=''; }} /></label>
         </div>
-        <button onClick={()=>void clearAll()} className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">Clear local records</button>
+        <button onClick={()=>void clearAll()} className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">Clear mapped sheet records</button>
       </section>
       <section className="rounded-xl border border-border bg-surface/40 p-4 space-y-3">
         <h3 className="text-sm font-semibold text-text">Workspace status</h3>
         <div className="rounded-lg border border-border bg-canvas/30 p-3 text-xs text-muted space-y-1">
-          <div><span className="text-text">Local records:</span> {jobs.length}</div>
-          <div><span className="text-text">Spreadsheet connected:</span> {connection.connected ? 'Yes' : 'No'}</div>
-          <div><span className="text-text">Spreadsheet title:</span> {connection.title || '—'}</div>
-          <div><span className="text-text">Last sync:</span> {connection.lastSyncAt ? new Date(connection.lastSyncAt).toLocaleString() : '—'}</div>
-          <div><span className="text-text">Sync status:</span> {connection.syncStatus}</div>
+          <div><span className="text-text">User:</span> {username}</div>
+          <div><span className="text-text">Mapped tab:</span> {tab}</div>
+          <div><span className="text-text">Records:</span> {jobs.length}</div>
+          <div><span className="text-text">Last sync:</span> {syncState.lastSyncAt ? new Date(syncState.lastSyncAt).toLocaleString() : '—'}</div>
+          <div><span className="text-text">Sync status:</span> {syncState.syncStatus}</div>
         </div>
         <div className="rounded-lg border border-border bg-canvas/30 p-3 text-xs text-muted">
           <p className="font-medium text-text">Privacy & safety</p>
-          <ul className="mt-1 list-disc pl-4 space-y-1"><li>No automatic job search or scraping.</li><li>Only URLs you provide are opened/parsed.</li><li>Google access is per-user and should use least-privilege scopes.</li><li>No secrets are committed to GitHub.</li></ul>
+          <ul className="mt-1 list-disc pl-4 space-y-1"><li>No automatic job search or scraping.</li><li>Only URLs you provide are opened/parsed.</li></ul>
         </div>
+        <div className="flex gap-2"><button onClick={() => void onSync()} className="rounded bg-accent px-3 py-2 text-black">Sync now</button><button onClick={onLogout} className="rounded border border-border px-3 py-2">Logout</button></div>
       </section>
     </div>
   </div>;
 }
-

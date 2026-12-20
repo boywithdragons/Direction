@@ -75,7 +75,7 @@ async function start(): Promise<void> {
     throw error;
   }
   console.info("DIRECTION local API listening on 127.0.0.1");
-  console.info(`Configured job sources: Greenhouse=${process.env.DIRECTION_GREENHOUSE_BOARDS ? "yes" : "no"}, Lever=${process.env.DIRECTION_LEVER_COMPANIES ? "yes" : "no"}, Sheets=${process.env.GOOGLE_SHEETS_ID && process.env.GOOGLE_ACCESS_TOKEN ? "yes" : "no"}`);
+  console.info('The active web app uses its configured Apps Script sheet proxy.');
   console.info(
     `Enter this one-time browser pairing code within 10 minutes: ${api.pairingCode}`,
   );

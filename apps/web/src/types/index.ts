@@ -124,27 +124,16 @@ export interface JobRecord {
 }
 
 export type SyncStatus =
-  | 'disconnected'
   | 'idle'
   | 'syncing'
   | 'saving'
   | 'saved'
-  | 'pending_retry'
   | 'conflict'
   | 'failed'
-  | 'offline'
-  | 'requires_auth';
+  | 'offline';
 
-export interface SpreadsheetConnection {
-  connected: boolean;
-  spreadsheetId?: string;
-  spreadsheetUrl?: string;
-  title?: string;
-  accountEmail?: string;
+export interface SheetSyncState {
+  tab?: string;
   lastSyncAt?: string;
   syncStatus: SyncStatus;
-  message?: string;
-  mapping?: Record<string, string>;
-  mappingConfirmed?: boolean;
-  permissionsScope?: 'readonly' | 'readwrite';
 }
