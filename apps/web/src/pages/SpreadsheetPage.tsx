@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { JobRecord, SpreadsheetConnection } from '../types';
 import { hasGoogleConfig, parseSpreadsheetId, requestAccessToken, inspectSpreadsheet, pullJobsFromSheet, pushJobsToSheet } from '../features/sheets/sheets';
-import { suggestMapping, DIRECTION_FIELDS } from '../features/sheets/mapping';
+import { suggestMapping, DIRECTION_FIELDS, DEFAULT_HEADERS } from '../features/sheets/mapping';
 import { detectConflict, dueRetries, nextRetry, type RetryItem } from '../features/jobs/sync';
 import { formatDate } from '../features/jobs/utils';
 
@@ -103,9 +103,11 @@ export function SpreadsheetPage({ jobs, connection, updateConnection, mergeImpor
       const auth = await requestAccessToken('consent', 'readonly');
       await setStatus('syncing', 'Inspecting spreadsheet...');
       const meta = await inspectSpreadsheet(auth.accessToken, spreadsheetId);
-      const suggested = suggestMapping(meta.headers);
-      setHeaders(meta.headers); setMapping((m) => ({ ...suggested, ...m })); setSheetName(meta.targetSheet || ''); setPreviewCount(meta.rows.length); setMappingConfirmed(false);
-      await updateConnection({ connected: true, spreadsheetId, spreadsheetUrl: input.trim(), title: meta.title, accountEmail: auth.email, lastSyncAt: new Date().toISOString(), syncStatus: 'idle', permissionsScope: 'readonly', mappingConfirmed: false, message: `Connected. ${meta.rows.length} row(s) found in ${meta.targetSheet || 'sheet'}. Review and confirm mapping before import or export.`, mapping: { ...suggested, ...(connection.mapping ?? {}) } });
+      const headers = meta.headers.length ? meta.headers : DEFAULT_HEADERS;
+      const suggested = suggestMapping(headers);
+      setHeaders(headers); setMapping((m) => ({ ...suggested, ...m })); setSheetName(meta.targetSheet || 'Sheet1'); setPreviewCount(meta.rows.length); setMappingConfirmed(false);
+      const blankSheetNote = meta.headers.length ? '' : ' Blank sheet prepared with the required tracker columns.';
+      await updateConnection({ connected: true, spreadsheetId, spreadsheetUrl: input.trim(), title: meta.title, accountEmail: auth.email, lastSyncAt: new Date().toISOString(), syncStatus: 'idle', permissionsScope: 'readonly', mappingConfirmed: false, message: `Connected. ${meta.rows.length} row(s) found in ${meta.targetSheet || 'sheet'}.${blankSheetNote} Review and confirm mapping before import or export.`, mapping: { ...suggested, ...(connection.mapping ?? {}) } });
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'Failed to connect spreadsheet.';
       setError(message); await setStatus('failed', message);
