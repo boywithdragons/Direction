@@ -32,7 +32,7 @@ jobs:
         run: pnpm --filter @direction/web build
         env:
           VITE_BASE: /Direction/
-          VITE_SHEETS_PROXY_URL: ${{ vars.VITE_SHEETS_PROXY_URL }}
+          VITE_SHEETS_PROXY_URL: ${{ vars.VITE_SHEETS_PROXY_URL || 'https://script.google.com/macros/s/AKfycbzY2iR-DS0NuvdHmAr9YhkDlfnTUnKf5rQUM4INaRgtQlSsTEpaJ_t_w7QvOTF3IMJz9w/exec' }}
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
