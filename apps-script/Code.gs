@@ -57,7 +57,7 @@ function doPost(e) {
     if (request.action === 'read') {
       const grid = grid_(sheet);
       if (!validHeaders_(grid)) throw new Error('Tracker headers do not match');
-      return respond_({ ok: true, revision: revision_(grid), rows: grid.slice(1).filter(row => row.some(Boolean)) });
+      return respond_({ ok: true, revision: revision_(grid), headers: grid[0], rows: grid.slice(1).filter(row => row.some(Boolean)) });
     }
     if (request.action === 'write') {
       if (!Array.isArray(request.rows) || request.rows.length > 5000 || typeof request.revision !== 'string' || JSON.stringify(request.headers) !== JSON.stringify(HEADERS)) throw new Error('Invalid tracker payload');

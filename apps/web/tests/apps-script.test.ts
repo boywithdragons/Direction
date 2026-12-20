@@ -58,6 +58,7 @@ describe('Apps Script authentication and sheet isolation', () => {
     grids.Sheet1.push(['Acme', 'Engineer', '', '', '', '', '', '', '', 'saved', '', '', '', '', '', 'existing-id']);
     const session = post({ action: 'login', username: 'boywithdragons', password: 'TestPass1!' });
     const read = post({ action: 'read', username: 'boywithdragons', tab: 'Sheet1', token: session.token });
+    expect(read.headers[15]).toBe('Job ID');
     const newJob = ['New Co', 'New Role', '', '', '', '', '', '', '', 'saved', '', '', '', '', ''];
     expect(post({ action: 'write', username: 'boywithdragons', tab: 'Sheet1', token: session.token, revision: read.revision, headers, rows: [newJob, read.rows[0]] }).ok).toBe(true);
     expect(grids.Sheet1[1][15]).toBe('');

@@ -3,7 +3,7 @@ import type { Session } from '../auth/session';
 import { isKnownUser, USER_TABS } from '../auth/session';
 import { TRACKER_COLUMNS } from '../jobs/backup';
 import { createJob, normalizeJobRecord } from '../jobs/store';
-import { jobToRow } from './mapping';
+import { jobToRow, rowToJob, suggestMapping } from './mapping';
 
 export interface SheetSnapshot { jobs: JobRecord[]; revision: string }
 export interface SheetGateway {
@@ -12,8 +12,8 @@ export interface SheetGateway {
 }
 const endpoint = () => import.meta.env.VITE_SHEETS_PROXY_URL as string | undefined;
 const rawRows = new Map<string, string[]>();
-const fieldNames = ['company','title','sourceUrl','employmentType','salary','dateApplied','gotReply','column1','firstResponseDate','status','followedUp','interviewInvited','secondRound','thirdRound','finalInterview'] as const;
-const mapping = Object.fromEntries(TRACKER_COLUMNS.map((header, index) => [fieldNames[index], header]));
+const headersByUser = new Map<string, string[]>();
+const preservedHeaders = new Set(['Got Reply?', 'Column 1', 'Response Date', 'Followed Up?', 'Interview Invited?', '2nd Round Interview', '3rd Round Interview', 'Final Interview', 'Second Response Date', 'Response Count', 'Rejection Date', 'Rejection Reason', 'Interview Date', 'Interview Stage', 'Resume Version']);
 const marker = /\n\[\[DIRECTION:v1:([A-Za-z0-9+/=]+)\]\]$/;
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
@@ -59,13 +59,19 @@ export async function login(username: string, password: string): Promise<Session
 }
 
 export async function pullSnapshot(session: Session): Promise<SheetSnapshot> {
-  const data = await call<{ ok: true; rows: string[][]; revision: string }>({ action: 'read', username: session.username, tab: session.tab, token: session.token });
+  const data = await call<{ ok: true; headers?: string[]; rows: string[][]; revision: string }>({ action: 'read', username: session.username, tab: session.tab, token: session.token });
   if (!Array.isArray(data.rows) || typeof data.revision !== 'string') throw new Error('Invalid sheet response.');
+  const headers = Array.isArray(data.headers) && data.headers.length >= 15 ? data.headers : [...TRACKER_COLUMNS];
+  headersByUser.set(session.username, headers);
+  const fieldMapping = suggestMapping(headers);
   for (const key of rawRows.keys()) if (key.startsWith(`${session.username}:`)) rawRows.delete(key);
   const jobs = data.rows.map((row, index) => {
     if (!Array.isArray(row)) throw new Error('Invalid tracker row.');
     const embedded = decodeMetadata(row[7] || '');
-    const job = embedded ?? createJob({ id: rowId(session.username, index, row), company: row[0] || 'Unknown company', title: row[1] || 'Untitled role', sourceUrl: row[2] || undefined, employmentType: row[3] || 'Not specified', salary: row[4] || undefined, dateApplied: row[5] || undefined, status: row[9] as JobRecord['status'] });
+    const columns = rowToJob(headers, row, fieldMapping);
+    Object.keys(columns).forEach(field => { if (!fieldMapping[field]) delete (columns as Record<string, unknown>)[field]; });
+    const draft = { ...embedded, ...columns, id: columns.id || embedded?.id || rowId(session.username, index, row), company: columns.company || embedded?.company || 'Unknown company', title: columns.title || embedded?.title || 'Untitled role' };
+    const job = embedded ? normalizeJobRecord(draft) ?? createJob(draft) : createJob(draft);
     rawRows.set(`${session.username}:${job.id}`, row.slice());
     return job;
   });
@@ -74,12 +80,14 @@ export async function pullSnapshot(session: Session): Promise<SheetSnapshot> {
 
 export async function pushJobs(session: Session, jobs: JobRecord[], revision: string): Promise<string> {
   if (!revision) throw new Error('Sync the sheet before editing.');
+  const headers = headersByUser.get(session.username) ?? [...TRACKER_COLUMNS];
+  const fieldMapping = suggestMapping(headers);
   const rows = jobs.map(job => {
-    const row = jobToRow(job, [...TRACKER_COLUMNS], mapping);
+    const row = jobToRow(job, headers, fieldMapping);
     const original = rawRows.get(`${session.username}:${job.id}`);
-    if (original) for (const column of [6, 8, 10, 11, 12, 13, 14]) if (!row[column] || row[column] === 'No') row[column] = original[column] || row[column];
+    if (original) headers.forEach((header, column) => { if (preservedHeaders.has(header) && (!row[column] || row[column] === 'No')) row[column] = original[column] || row[column]; });
     row[7] = encodeMetadata(job, original?.[7] || '');
-    return original ? [...row, ...original.slice(15)] : row;
+    return row.map((value, index) => headers[index] ? value : original?.[index] || value);
   });
   const data = await call<{ ok: true; revision: string }>({ action: 'write', username: session.username, tab: session.tab, token: session.token, revision, headers: TRACKER_COLUMNS, rows });
   if (!data.revision) throw new Error('Sync service did not confirm a revision.');
@@ -89,6 +97,7 @@ export async function pushJobs(session: Session, jobs: JobRecord[], revision: st
 
 export async function logout(session: Session) {
   for (const key of rawRows.keys()) if (key.startsWith(`${session.username}:`)) rawRows.delete(key);
+  headersByUser.delete(session.username);
   await call({ action: 'logout', username: session.username, tab: session.tab, token: session.token });
 }
 
